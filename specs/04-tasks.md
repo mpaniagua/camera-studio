@@ -86,7 +86,7 @@
 
 ## Capa 2: Utilidades Puras y Motores de Cálculo (`src/camera_studio/domain/`)
 
-- [ ] **TASK-07 — Generador determinista de códigos de Rollo/Placa (`INV-01`)**
+- [x] **TASK-07 — Generador determinista de códigos de Rollo/Placa (`INV-01`)**
   - **Archivos (`2`):** `src/camera_studio/domain/roll_code.py`, `tests/domain/test_roll_code.py`
   - **Descripción:** Implementar `normalize_code_prefix`, `build_sequence_key`, `format_roll_code` y `allocate_next_roll_code` con ceros a la izquierda a mínimo 3 dígitos (`001`…`999`, `1000`), secuencias independientes por `(PREFIJO, AÑO)` y sin reutilización.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -94,7 +94,7 @@
   - **Requisitos / Criterios:** `REQ-002` (`AC-002.2`), `REQ-020` (`AC-019.1`, `AC-019.2`, `AC-020.1`, `AC-020.2`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/roll_code.py tests/domain/test_roll_code.py && uv run pytest tests/domain/test_roll_code.py`
 
-- [ ] **TASK-08 — Motor determinista del temporizador de revelado y agitación (`INV-08`)**
+- [x] **TASK-08 — Motor determinista del temporizador de revelado y agitación (`INV-08`)**
   - **Archivos (`2`):** `src/camera_studio/domain/timer_engine.py`, `tests/domain/test_timer_engine.py`
   - **Descripción:** Implementar `compute_agitation_status`, `compute_timer_snapshot`, `start_dev_timer`, `pause_dev_timer`, `resume_dev_timer`, `advance_dev_timer_step` y `skip_dev_timer_step` basados exclusivamente en `now_ms` y acumulados de pausa, verificando pausas múltiples, ventanas de agitación inicial/recurrente y suspensión de `60 min` con deriva `0 ms`.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -114,7 +114,7 @@
   - **Requisitos / Criterios:** `REQ-002`–`REQ-007` (`AC-002.1`–`AC-007.1`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/catalog_rules.py tests/domain/test_catalog_rules.py && uv run pytest tests/domain/test_catalog_rules.py`
 
-- [ ] **TASK-10 — Reglas puras de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
+- [x] **TASK-10 — Reglas puras de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
   - **Archivos (`2`):** `src/camera_studio/domain/gear_rules.py`, `tests/domain/test_gear_rules.py`
   - **Descripción:** Implementar reglas de `CameraBody` (coherencia tecnología-formato, condicional montura vs. lente fijo), `Lens` (`focal_length_min_mm <= focal_length_max_mm`, aperturas), `Accessory` (M:N explícito) y bloqueos estructurales cuando existen referencias en Kits/Sesiones/Exposiciones (`REQ-010`).
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -122,7 +122,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-013` (`AC-008.1`–`AC-013.1`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/gear_rules.py tests/domain/test_gear_rules.py && uv run pytest tests/domain/test_gear_rules.py`
 
-- [ ] **TASK-11 — Reglas puras de Gestión y Validación Estricta de Kits (`INV-04`)**
+- [x] **TASK-11 — Reglas puras de Gestión y Validación Estricta de Kits (`INV-04`)**
   - **Archivos (`2`):** `src/camera_studio/domain/kit_rules.py`, `tests/domain/test_kit_rules.py`
   - **Descripción:** Implementar `get_kit_lens_ids`, `validate_kit_composition`, `create_kit` y `update_kit` exigiendo coincidencia exacta de montura, prohibiendo lentes externos en cuerpos de lente fijo, exigiendo compatibilidad explícita de accesorios y bloqueando cambio de cuerpo o retiro de lentes usados en sesiones `En curso`.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -174,7 +174,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-042`, `REQ-043`, `NFR-005`
   - **Verificación:** `uv run mypy src/camera_studio/infrastructure/ports.py && uv run ruff check src/camera_studio/infrastructure/ports.py`
 
-- [ ] **TASK-17 — Adaptadores de sistema (`SystemClock` y `UuidGenerator`)**
+- [x] **TASK-17 — Adaptadores de sistema (`SystemClock` y `UuidGenerator`)**
   - **Archivos (`2`):** `src/camera_studio/infrastructure/system_adapters.py`, `tests/infrastructure/test_system_adapters.py`
   - **Descripción:** Implementar `SystemClock` (timestamps ISO 8601 UTC con sufijo `Z`, milisegundos epoch y año calendario local) y `UuidGenerator` (`uuid4`), verificando formato temporal ISO 8601 UTC (`NFR-009`).
   - **Depende de:** `[TASK-16]`
@@ -190,7 +190,7 @@
   - **Requisitos / Criterios:** `NFR-002`, `NFR-005`, `NFR-006`
   - **Verificación:** `uv run mypy src/camera_studio/infrastructure/db/engine.py tests/infrastructure/test_engine.py && uv run pytest tests/infrastructure/test_engine.py`
 
-- [ ] **TASK-19 — Esquema ORM SQLAlchemy 2.0 (`24` tablas normalizadas) y pruebas**
+- [x] **TASK-19 — Esquema ORM SQLAlchemy 2.0 (`24` tablas normalizadas) y pruebas**
   - **Archivos (`2`):** `src/camera_studio/infrastructure/db/models.py`, `tests/infrastructure/test_models.py`
   - **Descripción:** Implementar `Base(DeclarativeBase)` y las `24` clases ORM tipadas con `Mapped`/`mapped_column`, claves foráneas reales (con `deferrable=True, initially="DEFERRED"` en `film_rolls.session_id` y `film_rolls.dev_session_id`), restricciones `UNIQUE` (`code`, `(session_id, frame_number)`, `(prefix, year)`) e índices de `specs/03-design.md §6.2`, más `init_database(engine)`. Verificar creación y restricciones en SQLite real.
   - **Depende de:** `[TASK-04, TASK-18]`
