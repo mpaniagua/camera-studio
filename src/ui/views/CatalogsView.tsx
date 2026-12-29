@@ -14,6 +14,8 @@ import type {
   FormatCategory,
   NegativeFormat,
   RecordStatus,
+  Supplier,
+  SupplierCategory,
 } from '../../domain/types';
 import type { MasterCatalogKey } from '../../application/catalogUseCases';
 import { useCameraStudioStore } from '../../application/store';
@@ -100,6 +102,23 @@ const CATALOG_TABS: readonly CatalogTabMeta[] = [
     description:
       'Recetas químicas con secuencia de pasos, tiempos sugeridos y agitación para el temporizador.',
   },
+  {
+    key: 'suppliers',
+    tabLabel: 'Proveedores',
+    heading: 'Proveedores',
+    singularLabel: 'proveedor',
+    description:
+      'Tiendas de equipo, película o química, laboratorios y talleres de reparación con datos de contacto y referencia.',
+  },
+];
+
+const SUPPLIER_CATEGORIES: readonly SupplierCategory[] = [
+  'Equipo',
+  'Película',
+  'Química',
+  'Laboratorio',
+  'Servicio / Reparación',
+  'Otro',
 ];
 
 const ANALOG_CATEGORIES: readonly AnalogFormatCategory[] = [
@@ -157,10 +176,10 @@ interface ArchiveTarget {
 }
 
 /**
- * Vista de gestión de los 7 catálogos maestros de Camera Studio con búsqueda,
- * filtro de estado, creación/edición modal y archivado/reactivación sin
- * borrado físico.
- * @see REQ-001..REQ-007 (AC-002.1..AC-007.1), NFR-004, NFR-008
+ * Vista de gestión de los 8 catálogos maestros de Camera Studio con búsqueda,
+ * filtro de estado (y categoría en proveedores), creación/edición modal y
+ * archivado/reactivación sin borrado físico.
+ * @see REQ-001..REQ-007 (AC-002.1..AC-007.1), REQ-045 (AC-045.1, AC-045.2, AC-045.3), NFR-004, NFR-008
  */
 export function CatalogsView() {
   const formId = useId();
@@ -173,6 +192,7 @@ export function CatalogsView() {
   );
   const saveFilmStock = useCameraStudioStore((state) => state.saveFilmStock);
   const saveDevProcess = useCameraStudioStore((state) => state.saveDevProcess);
+  const saveSupplier = useCameraStudioStore((state) => state.saveSupplier);
   const toggleMasterCatalogStatus = useCameraStudioStore(
     (state) => state.toggleMasterCatalogStatus,
   );
@@ -180,6 +200,9 @@ export function CatalogsView() {
   const [activeCatalog, setActiveCatalog] = useState<MasterCatalogKey>('negativeFormats');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Activo');
+  const [supplierCategoryFilter, setSupplierCategoryFilter] = useState<
+    SupplierCategory | 'Todas'
+  >('Todas');
   const [bannerError, setBannerError] = useState<string | null>(null);
 
   // Estado de modales
@@ -209,6 +232,17 @@ export function CatalogsView() {
 
   const [formulaModalOpen, setFormulaModalOpen] = useState(false);
   const [editingFormula, setEditingFormula] = useState<DevFormula | null>(null);
+
+  const [supplierModalOpen, setSupplierModalOpen] = useState(false);
+  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
+  const [supplierName, setSupplierName] = useState('');
+  const [supplierCategories, setSupplierCategories] = useState<
+    readonly SupplierCategory[]
+  >([]);
+  const [supplierContactInfo, setSupplierContactInfo] = useState('');
+  const [supplierAddress, setSupplierAddress] = useState('');
+  const [supplierWebsite, setSupplierWebsite] = useState('');
+  const [supplierNotes, setSupplierNotes] = useState('');
 
   const [modalError, setModalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -330,6 +364,23 @@ export function CatalogsView() {
         );
       }),
     [dataset.devFormulas, processById, statusFilter, normalizedQuery],
+  );
+
+  const filteredSuppliers = useMemo(
+    () =>
+      dataset.suppliers.filter((item) => {
+        if (
+          supplierCategoryFilter !== 'Todas' &&
+          !item.categories.includes(supplierCategoryFilter)
+        ) {
+          return false;
+        }
+        return matchesFilter(
+          item.status,
+          `${item.name} ${item.contactInfo} ${item.address} ${item.website} ${item.notes}`,
+        );
+      }),
+    [dataset.suppliers, supplierCategoryFilter, statusFilter, normalizedQuery],
   );
 
   const openNewFormatModal = () => {
@@ -529,6 +580,64 @@ export function CatalogsView() {
     }
   };
 
+  const openNewSupplierModal = () => {
+    setModalError(null);
+    setEditingSupplier(null);
+    setSupplierName('');
+    setSupplierCategories([]);
+    setSupplierContactInfo('');
+    setSupplierAddress('');
+    setSupplierWebsite('');
+    setSupplierNotes('');
+    setSupplierModalOpen(true);
+  };
+
+  const openEditSupplierModal = (supplier: Supplier) => {
+    setModalError(null);
+    setEditingSupplier(supplier);
+    setSupplierName(supplier.name);
+    setSupplierCategories(supplier.categories);
+    setSupplierContactInfo(supplier.contactInfo);
+    setSupplierAddress(supplier.address);
+    setSupplierWebsite(supplier.website);
+    setSupplierNotes(supplier.notes);
+    setSupplierModalOpen(true);
+  };
+
+  const toggleSupplierCategory = (category: SupplierCategory) => {
+    setSupplierCategories((current) =>
+      current.includes(category)
+        ? current.filter((item) => item !== category)
+        : [...current, category],
+    );
+  };
+
+  const handleSaveSupplier = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setModalError(null);
+    setSubmitting(true);
+    try {
+      await saveSupplier(
+        {
+          name: supplierName,
+          categories: supplierCategories,
+          contactInfo: supplierContactInfo,
+          address: supplierAddress,
+          website: supplierWebsite,
+          notes: supplierNotes,
+        },
+        editingSupplier?.id,
+      );
+      setSupplierModalOpen(false);
+    } catch (error) {
+      setModalError(
+        getErrorMessage(error, 'No se pudo guardar el proveedor.'),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleCreateClick = () => {
     setBannerError(null);
     if (activeCatalog === 'negativeFormats') {
@@ -538,6 +647,8 @@ export function CatalogsView() {
     } else if (activeCatalog === 'devFormulas') {
       setEditingFormula(null);
       setFormulaModalOpen(true);
+    } else if (activeCatalog === 'suppliers') {
+      openNewSupplierModal();
     } else {
       openSimpleModal(activeCatalog);
     }
@@ -897,6 +1008,61 @@ export function CatalogsView() {
       );
     }
 
+    if (activeCatalog === 'suppliers') {
+      if (filteredSuppliers.length === 0) {
+        return renderEmpty();
+      }
+      return (
+        <ul className="space-y-3">
+          {filteredSuppliers.map((item) => (
+            <li
+              key={item.id}
+              className="flex flex-col gap-3 rounded-xl border border-slate-700 bg-slate-900/90 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-semibold text-slate-50 break-words">
+                    {item.name}
+                  </h3>
+                  <StatusBadge status={item.status} />
+                  {item.categories.map((category) => (
+                    <StatusBadge
+                      key={category}
+                      status={category}
+                      tone="amber"
+                    />
+                  ))}
+                </div>
+                {item.contactInfo || item.address || item.website ? (
+                  <p className="text-sm text-slate-300 break-words">
+                    {[
+                      item.contactInfo ? `Contacto: ${item.contactInfo}` : '',
+                      item.address ? `Dirección: ${item.address}` : '',
+                      item.website ? `Sitio web: ${item.website}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                ) : null}
+                {item.notes ? (
+                  <p className="text-xs text-slate-400 break-words">
+                    {item.notes}
+                  </p>
+                ) : null}
+              </div>
+              {renderStatusActions(
+                'suppliers',
+                item.id,
+                item.name,
+                item.status,
+                () => openEditSupplierModal(item),
+              )}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
     if (filteredFormulas.length === 0) {
       return renderEmpty();
     }
@@ -1015,8 +1181,8 @@ export function CatalogsView() {
           <p className="text-sm text-slate-300">{activeTabMeta.description}</p>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative min-w-0 flex-1 sm:min-w-56">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
@@ -1030,6 +1196,28 @@ export function CatalogsView() {
               className={`${INPUT_CLASS} pl-9`}
             />
           </div>
+
+          {activeCatalog === 'suppliers' ? (
+            <div className="w-full sm:w-56">
+              <select
+                value={supplierCategoryFilter}
+                onChange={(event) =>
+                  setSupplierCategoryFilter(
+                    event.target.value as SupplierCategory | 'Todas',
+                  )
+                }
+                aria-label="Filtrar proveedores por categoría"
+                className={INPUT_CLASS}
+              >
+                <option value="Todas">Todas las categorías</option>
+                {SUPPLIER_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
 
           <div className="flex shrink-0 flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
             {(['Activo', 'Archivado', 'Todos'] as const).map((status) => {
@@ -1442,6 +1630,149 @@ export function CatalogsView() {
         editingFormula={editingFormula}
         onClose={() => setFormulaModalOpen(false)}
       />
+
+      {/* Modal: Proveedores (REQ-045) */}
+      <Modal
+        open={supplierModalOpen}
+        title={editingSupplier ? 'Editar proveedor' : 'Nuevo proveedor'}
+        description="Registra tiendas, laboratorios o talleres de referencia. No se incluyen datos financieros ni precios."
+        onClose={() => setSupplierModalOpen(false)}
+        size="lg"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setSupplierModalOpen(false)}
+              disabled={submitting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form={`${formId}-supplier`}
+              variant="primary"
+              disabled={submitting}
+            >
+              {submitting ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id={`${formId}-supplier`}
+          onSubmit={handleSaveSupplier}
+          className="space-y-4"
+        >
+          {modalError ? (
+            <ErrorBanner
+              message={modalError}
+              onDismiss={() => setModalError(null)}
+            />
+          ) : null}
+
+          <div>
+            <label htmlFor={`${formId}-supplier-name`} className={LABEL_CLASS}>
+              Nombre del proveedor
+            </label>
+            <input
+              id={`${formId}-supplier-name`}
+              type="text"
+              required
+              value={supplierName}
+              onChange={(event) => setSupplierName(event.target.value)}
+              placeholder="Ej. Foto Regis, Lab Analógico Centro"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <fieldset className="space-y-2">
+            <legend className={LABEL_CLASS}>Categorías (opcional)</legend>
+            <div className="flex flex-wrap gap-2">
+              {SUPPLIER_CATEGORIES.map((category) => (
+                <label
+                  key={category}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                >
+                  <input
+                    type="checkbox"
+                    checked={supplierCategories.includes(category)}
+                    onChange={() => toggleSupplierCategory(category)}
+                    className="h-5 w-5 rounded border-slate-500 accent-amber-500"
+                  />
+                  {category}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={`${formId}-supplier-contact`}
+                className={LABEL_CLASS}
+              >
+                Contacto
+              </label>
+              <input
+                id={`${formId}-supplier-contact`}
+                type="text"
+                value={supplierContactInfo}
+                onChange={(event) => setSupplierContactInfo(event.target.value)}
+                placeholder="Teléfono, correo o horario"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${formId}-supplier-address`}
+                className={LABEL_CLASS}
+              >
+                Dirección
+              </label>
+              <input
+                id={`${formId}-supplier-address`}
+                type="text"
+                value={supplierAddress}
+                onChange={(event) => setSupplierAddress(event.target.value)}
+                placeholder="Ciudad, calle o referencia"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`${formId}-supplier-website`}
+              className={LABEL_CLASS}
+            >
+              Sitio web de referencia
+            </label>
+            <input
+              id={`${formId}-supplier-website`}
+              type="text"
+              value={supplierWebsite}
+              onChange={(event) => setSupplierWebsite(event.target.value)}
+              placeholder="Ej. ejemplo.com (texto plano offline)"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div>
+            <label htmlFor={`${formId}-supplier-notes`} className={LABEL_CLASS}>
+              Notas
+            </label>
+            <textarea
+              id={`${formId}-supplier-notes`}
+              rows={3}
+              value={supplierNotes}
+              onChange={(event) => setSupplierNotes(event.target.value)}
+              placeholder="Condiciones de entrega, tiempos o recomendaciones"
+              className={`${INPUT_CLASS} py-2.5`}
+            />
+          </div>
+        </form>
+      </Modal>
 
       {/* Confirmación de archivado (sin borrado físico) */}
       <ConfirmDialog
