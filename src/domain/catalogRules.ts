@@ -13,6 +13,8 @@ import type {
   LensMount,
   NegativeFormat,
   RecordStatus,
+  Supplier,
+  SupplierCategory,
 } from './types';
 import {
   DuplicateNameError,
@@ -31,6 +33,15 @@ const ANALOG_CATEGORIES: readonly AnalogFormatCategory[] = [
 const FORMAT_CATEGORIES: readonly FormatCategory[] = [
   ...ANALOG_CATEGORIES,
   'Digital',
+];
+
+const SUPPLIER_CATEGORIES: readonly SupplierCategory[] = [
+  'Equipo',
+  'Película',
+  'Química',
+  'Laboratorio',
+  'Servicio / Reparación',
+  'Otro',
 ];
 
 export interface NegativeFormatInput {
@@ -70,6 +81,15 @@ export interface DevFormulaInput {
   readonly baseDilution: string;
   readonly targetTempC: number;
   readonly steps: readonly FormulaStepInput[];
+}
+
+export interface SupplierInput {
+  readonly name: string;
+  readonly categories: readonly SupplierCategory[];
+  readonly contactInfo: string;
+  readonly address: string;
+  readonly website: string;
+  readonly notes: string;
 }
 
 interface NamedRecord {
@@ -407,6 +427,44 @@ function validateDevFormulaFields(
   };
 }
 
+function validateSupplierFields(
+  input: SupplierInput,
+  existing: readonly Supplier[],
+  current?: Supplier,
+): {
+  readonly name: string;
+  readonly categories: readonly SupplierCategory[];
+  readonly contactInfo: string;
+  readonly address: string;
+  readonly website: string;
+  readonly notes: string;
+} {
+  const name = normalizeRequiredName(input.name, 'Proveedores');
+  assertUniqueActiveName(name, existing, 'Proveedores', current?.id);
+
+  const dedupedCategories: SupplierCategory[] = [];
+  for (const category of input.categories) {
+    if (!SUPPLIER_CATEGORIES.includes(category)) {
+      throw new ValidationError(
+        `La categoría de proveedor "${String(category)}" no es válida.`,
+        { category },
+      );
+    }
+    if (!dedupedCategories.includes(category)) {
+      dedupedCategories.push(category);
+    }
+  }
+
+  return {
+    name,
+    categories: dedupedCategories,
+    contactInfo: input.contactInfo.trim(),
+    address: input.address.trim(),
+    website: input.website.trim(),
+    notes: input.notes.trim(),
+  };
+}
+
 /**
  * Crea un nuevo Formato de Negativo / Sensor validando nombre único activo,
  * prefijo de código alfanumérico (solo analógicos) y capacidad estándar.
@@ -706,6 +764,46 @@ export function updateDevFormula(
   nowIso: IsoTimestamp,
 ): DevFormula {
   const fields = validateDevFormulaFields(input, stepIds, ctx, current);
+  return {
+    ...current,
+    ...fields,
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Crea un nuevo Proveedor validando nombre único activo, categorías permitidas
+ * sin duplicados y normalizando campos textuales opcionales.
+ * @see REQ-045 (AC-045.1, AC-045.2, AC-045.3)
+ */
+export function createSupplier(
+  id: EntityId,
+  input: SupplierInput,
+  existing: readonly Supplier[],
+  nowIso: IsoTimestamp,
+): Supplier {
+  const fields = validateSupplierFields(input, existing);
+  return {
+    id,
+    ...fields,
+    status: 'Activo',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Actualiza un Proveedor existente preservando id, fecha de creación y estado,
+ * y validando unicidad de nombre activo contra otros proveedores.
+ * @see REQ-045 (AC-045.1, AC-045.2, AC-045.3)
+ */
+export function updateSupplier(
+  current: Supplier,
+  input: SupplierInput,
+  existing: readonly Supplier[],
+  nowIso: IsoTimestamp,
+): Supplier {
+  const fields = validateSupplierFields(input, existing, current);
   return {
     ...current,
     ...fields,
