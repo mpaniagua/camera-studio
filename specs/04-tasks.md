@@ -66,7 +66,7 @@
   - **Requisitos / Criterios:** `REQ-001`–`REQ-044`, `NFR-009`
   - **Verificación:** `uv run mypy src/camera_studio/domain/types.py && uv run ruff check src/camera_studio/domain/types.py`
 
-- [ ] **TASK-05 — Jerarquía de errores de dominio y pruebas unitarias**
+- [x] **TASK-05 — Jerarquía de errores de dominio y pruebas unitarias**
   - **Archivos (`2`):** `src/camera_studio/domain/errors.py`, `tests/domain/test_errors.py`
   - **Descripción:** Implementar `DomainErrorCode`, `DomainError` y todas las subclases congeladas (`ValidationError`, `DuplicateNameError`, `EntityNotFoundError`, `PhysicalDeleteForbiddenError`, `StructuralEditLockedError`, `KitCompatibilityError`, `InvalidStateTransitionError`, `RollAssignmentError`, `ExposureRuleError`, `CrossProcessConfirmationError`, `BackupValidationError`, `StorageTransactionError`) con mensajes en español y pruebas unitarias.
   - **Depende de:** `[TASK-04]`
@@ -74,7 +74,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-010`, `REQ-016`, `REQ-021`, `REQ-036`, `REQ-044`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/domain/errors.py tests/domain/test_errors.py && uv run pytest tests/domain/test_errors.py`
 
-- [ ] **TASK-06 — Datos semilla iniciales de los 7 catálogos maestros y pruebas**
+- [x] **TASK-06 — Datos semilla iniciales de los 7 catálogos maestros y pruebas**
   - **Archivos (`2`):** `src/camera_studio/domain/seed_data.py`, `tests/domain/test_seed_data.py`
   - **Descripción:** Implementar `create_empty_dataset()` y `create_seed_dataset(now_iso)` con los `16` formatos (`35mm`, `120`, `Gran Formato`, `Digital`), `12` monturas, `8` tipos de accesorios, `10` fabricantes, `4` procesos (`B&N`, `C-41`, `E-6`, `ECN-2`), `13` tipos de película y `5` fórmulas con pasos y agitación estructurada de `specs/03-design.md §5.1`, validando integridad referencial en pruebas.
   - **Depende de:** `[TASK-04]`
@@ -166,7 +166,7 @@
 
 ## Capa 4: Infraestructura — Puertos, SQLite y SQLAlchemy 2.0 (`src/camera_studio/infrastructure/`)
 
-- [ ] **TASK-16 — Puertos hexagonales y `WriteBatch`**
+- [x] **TASK-16 — Puertos hexagonales y `WriteBatch`**
   - **Archivos (`1`):** `src/camera_studio/infrastructure/ports.py`
   - **Descripción:** Declarar `WriteBatch`, `StorageRepositoryPort` (sin métodos de borrado físico individual por `INV-07`), `ClockPort` e `IdGeneratorPort` exactamente según `specs/03-design.md §6.1`.
   - **Depende de:** `[TASK-04]`
@@ -182,7 +182,7 @@
   - **Requisitos / Criterios:** `REQ-020`, `NFR-003`, `NFR-009`
   - **Verificación:** `uv run mypy src/camera_studio/infrastructure/system_adapters.py tests/infrastructure/test_system_adapters.py && uv run pytest tests/infrastructure/test_system_adapters.py`
 
-- [ ] **TASK-18 — Motor SQLite con PRAGMAs ACID/WAL y pruebas**
+- [x] **TASK-18 — Motor SQLite con PRAGMAs ACID/WAL y pruebas**
   - **Archivos (`2`):** `src/camera_studio/infrastructure/db/engine.py`, `tests/infrastructure/test_engine.py`
   - **Descripción:** Implementar `create_sqlite_engine(database_url)` configurando `PRAGMA foreign_keys = ON`, `busy_timeout = 5000`, `journal_mode = WAL` y `synchronous = NORMAL` (en archivo) más creación automática del directorio padre y `StaticPool` para `:memory:`. Verificar PRAGMAs en pruebas.
   - **Depende de:** `[TASK-02]`
@@ -270,7 +270,7 @@
 
 ## Capa 6: API REST FastAPI (`/api/v1/*`) (`src/camera_studio/api/`)
 
-- [ ] **TASK-28 — Schemas Pydantic v2 congelados de entrada y salida HTTP**
+- [x] **TASK-28 — Schemas Pydantic v2 congelados de entrada y salida HTTP**
   - **Archivos (`1`):** `src/camera_studio/api/schemas.py`
   - **Descripción:** Definir todos los modelos Pydantic v2 (`ConfigDict(extra="forbid")`) para requests, responses, `ErrorResponse`, `ExposureCreateResponse`, `DevSessionDetailResponse` (con `TimerSnapshot`) y `BackupValidateResponse` mapeando 1:1 los dataclasses de `domain/types.py`.
   - **Depende de:** `[TASK-04]`
