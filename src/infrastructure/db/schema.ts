@@ -8,13 +8,13 @@ export const DB_NAME = 'camera-studio-db' as const;
 
 /**
  * Versión actual del esquema IndexedDB.
- * @see REQ-001, REQ-020, NFR-002, NFR-005
+ * @see REQ-001, REQ-020, REQ-045, NFR-002, NFR-005
  */
-export const DB_VERSION = 1 as const;
+export const DB_VERSION = 2 as const;
 
 /**
- * Las 16 colecciones de dominio persistidas en IndexedDB.
- * @see REQ-001, REQ-020, NFR-002, NFR-005
+ * Las 17 colecciones de dominio persistidas en IndexedDB.
+ * @see REQ-001, REQ-020, REQ-045, NFR-002, NFR-005
  */
 export const ENTITY_STORE_NAMES = [
   'negativeFormats',
@@ -24,6 +24,7 @@ export const ENTITY_STORE_NAMES = [
   'filmStocks',
   'devProcesses',
   'devFormulas',
+  'suppliers',
   'cameraBodies',
   'lenses',
   'accessories',
@@ -36,8 +37,8 @@ export const ENTITY_STORE_NAMES = [
 ] as const satisfies readonly DatasetEntityKey[];
 
 /**
- * Todos los 17 objectStores de la base de datos (`appMeta` + 16 colecciones de dominio).
- * @see REQ-001, REQ-020, NFR-002, NFR-005
+ * Todos los 18 objectStores de la base de datos (`appMeta` + 17 colecciones de dominio).
+ * @see REQ-001, REQ-020, REQ-045, NFR-002, NFR-005
  */
 export const STORE_NAMES = ['appMeta', ...ENTITY_STORE_NAMES] as const;
 
@@ -96,6 +97,10 @@ const STORE_DEFINITIONS: Readonly<Record<StoreName, StoreDefinition>> = {
       { name: 'by_status', keyPath: 'status' },
       { name: 'by_process', keyPath: 'processId' },
     ],
+  },
+  suppliers: {
+    keyPath: 'id',
+    indexes: [{ name: 'by_status', keyPath: 'status' }],
   },
   cameraBodies: {
     keyPath: 'id',
@@ -169,9 +174,9 @@ const STORE_DEFINITIONS: Readonly<Record<StoreName, StoreDefinition>> = {
 };
 
 /**
- * Crea o actualiza de forma idempotente los 17 objectStores y todos sus índices
+ * Crea o actualiza de forma idempotente los 18 objectStores y todos sus índices
  * según la especificación congelada en `specs/03-design.md §6.1`.
- * @see REQ-001, REQ-020, NFR-002, NFR-005
+ * @see REQ-001, REQ-020, REQ-045, NFR-002, NFR-005
  */
 export function upgradeCameraStudioDb(db: IDBDatabase): void {
   for (const storeName of STORE_NAMES) {
