@@ -35,7 +35,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-006`
   - **Verificación:** `npm install && npx tsc --noEmit`
 
-- [ ] **TASK-02 — Configuración Vite, Tailwind v4 y PWA offline**
+- [x] **TASK-02 — Configuración Vite, Tailwind v4 y PWA offline**
   - **Archivos (`2`):** `vite.config.ts`, `index.html`
   - **Descripción:** Configurar Vite con React, Tailwind v4, Vitest (`environment: 'node'`, soporte `jsdom` por anotación) y `vite-plugin-pwa` (Workbox `generateSW`, precaché offline completo, manifest en español para Camera Studio); crear `index.html` con `lang="es"`, viewport móvil y metadatos PWA.
   - **Depende de:** `[TASK-01]`
@@ -55,7 +55,7 @@
 
 ## Capa 1: Tipos Congelados, Jerarquía de Errores y Datos Semilla (`src/domain/`)
 
-- [ ] **TASK-04 — Contratos TypeScript congelados del dominio**
+- [x] **TASK-04 — Contratos TypeScript congelados del dominio**
   - **Archivos (`1`):** `src/domain/types.ts`
   - **Descripción:** Implementar exactamente todas las enumeraciones, entidades, DTOs de snapshot del temporizador, `CameraStudioDataset`, `BackupFile` y `AppMetaRecord` especificados en `specs/03-design.md §3`. Sin imports externos.
   - **Depende de:** `[TASK-01]`
