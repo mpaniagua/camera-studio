@@ -207,7 +207,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-006`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-21 — Casos de uso de Catálogos Maestros**
+- [x] **TASK-21 — Casos de uso de Catálogos Maestros**
   - **Archivos (`2`):** `src/application/catalogUseCases.ts`, `src/application/catalogUseCases.test.ts`
   - **Descripción:** Orquestar creación, edición y archivo/reactivación de los 7 catálogos maestros validando con `catalogRules.ts` y persistiendo vía `StorageRepositoryPort.commitBatch`.
   - **Depende de:** `[TASK-09, TASK-16, TASK-20]`
@@ -215,7 +215,7 @@
   - **Requisitos / Criterios:** `REQ-002`–`REQ-007` (`AC-002.1`–`AC-007.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/catalogUseCases.test.ts`
 
-- [ ] **TASK-22 — Casos de uso de Equipo Propio y Kits**
+- [x] **TASK-22 — Casos de uso de Equipo Propio y Kits**
   - **Archivos (`2`):** `src/application/gearUseCases.ts`, `src/application/gearUseCases.test.ts`
   - **Descripción:** Orquestar CRUD y archivo/reactivación de Cuerpos, Lentes, Accesorios y Kits (incluyendo creación al vuelo de Kits) invocando `gearRules.ts` y `kitRules.ts` con persistencia atómica.
   - **Depende de:** `[TASK-10, TASK-11, TASK-16, TASK-20]`
@@ -223,7 +223,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-018` (`AC-008.1`–`AC-018.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/gearUseCases.test.ts`
 
-- [ ] **TASK-23 — Casos de uso de Rollos/Placas, Sesiones y Exposiciones**
+- [x] **TASK-23 — Casos de uso de Rollos/Placas, Sesiones y Exposiciones**
   - **Archivos (`2`):** `src/application/sessionUseCases.ts`, `src/application/sessionUseCases.test.ts`
   - **Descripción:** Orquestar alta/archivo de Rollos y Placas, inicio/finalización/archivo de Sesiones Fotográficas (escribiendo atómicamente sesión + rollo en una sola transacción `commitBatch`) y alta/edición/anulación de Exposiciones.
   - **Depende de:** `[TASK-12, TASK-13, TASK-16, TASK-20]`
@@ -231,7 +231,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-033` (`AC-019.1`–`AC-033.1`), `NFR-005`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/sessionUseCases.test.ts`
 
-- [ ] **TASK-24 — Casos de uso de Revelado Casero y Persistencia del Temporizador**
+- [x] **TASK-24 — Casos de uso de Revelado Casero y Persistencia del Temporizador**
   - **Archivos (`2`):** `src/application/devSessionUseCases.ts`, `src/application/devSessionUseCases.test.ts`
   - **Descripción:** Orquestar creación de tandas (Temporizador y Manual), inicio/pausa/reanudación/avance/salto con persistencia inmediata del `timerState` en IndexedDB (`REQ-039`) y cierre atómico de revelado transicionando todos los rollos a `Revelado`.
   - **Depende de:** `[TASK-14, TASK-16, TASK-20]`
@@ -239,7 +239,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-041` (`AC-034.1`–`AC-041.1`), `NFR-003`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/devSessionUseCases.test.ts`
 
-- [ ] **TASK-25 — Casos de uso de Respaldo y Restauración JSON**
+- [x] **TASK-25 — Casos de uso de Respaldo y Restauración JSON**
   - **Archivos (`2`):** `src/application/backupUseCases.ts`, `src/application/backupUseCases.test.ts`
   - **Descripción:** Orquestar exportación JSON (`exportBackupUseCase`), pre-validación de archivo cargado sin alterar datos locales (`inspectBackupFileUseCase`) y restauración atómica confirmada (`restoreBackupUseCase`).
   - **Depende de:** `[TASK-15, TASK-16, TASK-20]`
@@ -247,7 +247,7 @@
   - **Requisitos / Criterios:** `REQ-042`–`REQ-044` (`AC-042.1`, `AC-043.1`, `AC-043.2`, `AC-044.1`), `NFR-007`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/backupUseCases.test.ts`
 
-- [ ] **TASK-26 — Selectores derivados, búsqueda, filtros e índices en memoria**
+- [x] **TASK-26 — Selectores derivados, búsqueda, filtros e índices en memoria**
   - **Archivos (`2`):** `src/application/selectors.ts`, `src/application/selectors.test.ts`
   - **Descripción:** Implementar selectores puros para ordenamiento prioritario de sesiones (`En curso` primero), búsqueda/filtrado de sesiones/rollos/equipo, cola de revelado (excluyendo sesiones digitales), detección de revelado activo y conteo de exposiciones activas, validando rendimiento `<= 150 ms` sobre escala objetivo (`NFR-002`).
   - **Depende de:** `[TASK-04, TASK-08, TASK-12]`
