@@ -289,7 +289,7 @@
   - **Requisitos / Criterios:** `REQ-025`, `REQ-039`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [~] **TASK-29 — Vista de Catálogos Maestros y Editor de Fórmulas**
+- [x] **TASK-29 — Vista de Catálogos Maestros y Editor de Fórmulas**
   - **Archivos (`2`):** `src/ui/views/FormulaEditorModal.tsx`, `src/ui/views/CatalogsView.tsx`
   - **Descripción:** Implementar gestión con pestañas de los 8 catálogos maestros (búsqueda, filtro Activo/Archivado, creación, edición, archivo/reactivación sin borrado físico) y editor interactivo de pasos y pautas estructuradas de agitación para Fórmulas de Revelado. **Delta `REQ-045`:** agregar 8.ª pestaña **Proveedores** en `CatalogsView.tsx` con búsqueda, filtro de estado/categoría, modal de alta/edición, archivo y reactivación.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -353,7 +353,7 @@
   - **Requisitos / Criterios:** `REQ-037`–`REQ-039`, `REQ-041` (`AC-037.1`, `AC-037.2`, `AC-038.1`, `AC-039.1`, `AC-041.1`), `NFR-003`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/ui/views/DevTimerView.test.tsx`
 
-- [~] **TASK-37 — Vista de Respaldo y Restauración JSON y prueba de componente**
+- [x] **TASK-37 — Vista de Respaldo y Restauración JSON y prueba de componente**
   - **Archivos (`2`):** `src/ui/views/BackupView.tsx`, `src/ui/views/BackupView.test.tsx`
   - **Descripción:** Implementar pantalla de exportación `.json` e importación con pre-validación visual (listado detallado de errores si falla; resumen cuantitativo de entidades + diálogo de confirmación explícita si es válido, preservando los datos si se cancela). **Delta `REQ-045`:** agregar `suppliers` (`Proveedores`) en los conteos locales y resumen de respaldo.
   - **Depende de:** `[TASK-27, TASK-28]`
