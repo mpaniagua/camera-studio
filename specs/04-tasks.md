@@ -275,7 +275,7 @@
   - **Requisitos / Criterios:** `REQ-025`, `REQ-039`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-29 — Vista de Catálogos Maestros y Editor de Fórmulas**
+- [x] **TASK-29 — Vista de Catálogos Maestros y Editor de Fórmulas**
   - **Archivos (`2`):** `src/ui/views/FormulaEditorModal.tsx`, `src/ui/views/CatalogsView.tsx`
   - **Descripción:** Implementar gestión con pestañas de los 7 catálogos maestros (búsqueda, filtro Activo/Archivado, creación, edición, archivo/reactivación sin borrado físico) y editor interactivo de pasos y pautas estructuradas de agitación para Fórmulas de Revelado.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -283,7 +283,7 @@
   - **Requisitos / Criterios:** `REQ-001`–`REQ-007` (`AC-002.1`–`AC-007.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-30 — Vista de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
+- [x] **TASK-30 — Vista de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
   - **Archivos (`1`):** `src/ui/views/GearView.tsx`
   - **Descripción:** Implementar gestión de Cuerpos (formulario condicional montura vs. lente fijo y bloqueo visual de campos estructurales cuando está en uso), Lentes y Accesorios (selector múltiple de cuerpos compatibles), con búsqueda, filtros y archivo/reactivación.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -291,7 +291,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-013` (`AC-008.1`–`AC-013.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-31 — Vista de Gestión de Kits con validación estricta**
+- [x] **TASK-31 — Vista de Gestión de Kits con validación estricta**
   - **Archivos (`1`):** `src/ui/views/KitsView.tsx`
   - **Descripción:** Implementar listado, filtros y formulario de Kits que filtra automáticamente lentes compatibles por montura del Cuerpo (deshabilitando lentes en cuerpos de lente fijo), selecciona lente por defecto + adicionales y filtra accesorios explícitamente compatibles, mostrando avisos claros ante bloqueos de edición.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -299,7 +299,7 @@
   - **Requisitos / Criterios:** `REQ-014`–`REQ-018` (`AC-014.1`–`AC-018.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-32 — Vista de Inventario y Ciclo de Vida de Rollos y Placas**
+- [x] **TASK-32 — Vista de Inventario y Ciclo de Vida de Rollos y Placas**
   - **Archivos (`1`):** `src/ui/views/FilmRollsView.tsx`
   - **Descripción:** Implementar alta de Rollos y Placas/Chasis (con código autogenerado visible), búsqueda por código, filtros por estado/película/categoría/modalidad, archivo manual con motivo opcional (`En Stock`/`Revelado`) y accesos directos a Sesión Fotográfica y Sesión de Revelado.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -307,7 +307,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-024` (`AC-019.1`–`AC-024.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-33 — Vista Principal de Sesiones Fotográficas y Modal de Inicio (con alta al vuelo)**
+- [x] **TASK-33 — Vista Principal de Sesiones Fotográficas y Modal de Inicio (con alta al vuelo)**
   - **Archivos (`2`):** `src/ui/views/SessionStartModal.tsx`, `src/ui/views/SessionsView.tsx`
   - **Descripción:** Implementar la vista principal de Sesiones (`En curso` priorizadas, búsqueda, filtros, archivar/restaurar) y el modal de inicio con soporte de creación al vuelo de Kit y de Rollo/Placa, selección de formato de cuadro con sugerencia de exposiciones y flujo sin película para Kits digitales.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -315,7 +315,7 @@
   - **Requisitos / Criterios:** `REQ-018`, `REQ-019`, `REQ-025`–`REQ-028`, `REQ-033` (`AC-018.1`, `AC-025.1`–`AC-028.1`, `AC-033.1`)
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-34 — Vista de Detalle de Sesión y Registro Rápido de Exposiciones**
+- [x] **TASK-34 — Vista de Detalle de Sesión y Registro Rápido de Exposiciones**
   - **Archivos (`2`):** `src/ui/views/ExposureFormModal.tsx`, `src/ui/views/SessionDetailView.tsx`
   - **Descripción:** Implementar bitácora de fotogramas de una sesión, formulario rápido (lente por defecto preseleccionado y restringido al Kit, ISO heredado, campos técnicos opcionales), advertencia suave al superar capacidad en rollo, bloqueo en 1 foto activa para placas de Gran Formato, edición, anulación no destructiva y botón de finalizar sesión.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -323,7 +323,7 @@
   - **Requisitos / Criterios:** `REQ-029`–`REQ-032` (`AC-029.1`–`AC-032.2`), `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-35 — Vista de Revelado Casero (Cola de Pendientes, Historial y Setup de Tanda)**
+- [x] **TASK-35 — Vista de Revelado Casero (Cola de Pendientes, Historial y Setup de Tanda)**
   - **Archivos (`2`):** `src/ui/views/DevSessionSetupModal.tsx`, `src/ui/views/DevelopingView.tsx`
   - **Descripción:** Implementar cola de rollos/placas en `Expuesto (Por revelar)`, historial de revelados completados y modal de configuración de tanda (selección múltiple multi-formato, fórmula/dilución/temp/push-pull/notas, edición de pasos, confirmación explícita de proceso cruzado y elección entre modo `Temporizador` o `Manual`).
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -331,7 +331,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-036`, `REQ-040`, `REQ-041` (`AC-034.1`, `AC-035.1`, `AC-036.1`, `AC-036.2`, `AC-040.1`)
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-36 — Vista del Temporizador Interactivo de Revelado y prueba de componente**
+- [x] **TASK-36 — Vista del Temporizador Interactivo de Revelado y prueba de componente**
   - **Archivos (`2`):** `src/ui/views/DevTimerView.tsx`, `src/ui/views/DevTimerView.test.tsx`
   - **Descripción:** Implementar pantalla de temporizador de alto contraste (`>= 44×44 px`), refresco `<= 250 ms` + `visibilitychange` sincronizado a `computeTimerSnapshot`, indicador visual de agitación (`Agitar ahora` / `Reposo`), botón de silenciar alertas sonoras/hápticas, controles `Iniciar/Pausar/Reanudar/Siguiente/Saltar/Finalizar` y guardado con notas de resultado.
   - **Depende de:** `[TASK-27, TASK-28]`
@@ -339,7 +339,7 @@
   - **Requisitos / Criterios:** `REQ-037`–`REQ-039`, `REQ-041` (`AC-037.1`, `AC-037.2`, `AC-038.1`, `AC-039.1`, `AC-041.1`), `NFR-003`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/ui/views/DevTimerView.test.tsx`
 
-- [ ] **TASK-37 — Vista de Respaldo y Restauración JSON y prueba de componente**
+- [x] **TASK-37 — Vista de Respaldo y Restauración JSON y prueba de componente**
   - **Archivos (`2`):** `src/ui/views/BackupView.tsx`, `src/ui/views/BackupView.test.tsx`
   - **Descripción:** Implementar pantalla de exportación `.json` e importación con pre-validación visual (listado detallado de errores si falla; resumen cuantitativo de entidades + diálogo de confirmación explícita si es válido, preservando los datos si se cancela).
   - **Depende de:** `[TASK-27, TASK-28]`
