@@ -267,7 +267,7 @@
 
 ## Capa 6: Interfaz de Usuario Responsive (`src/ui/`)
 
-- [ ] **TASK-28 — Primitivos UI accesibles y `AppShell` responsive**
+- [x] **TASK-28 — Primitivos UI accesibles y `AppShell` responsive**
   - **Archivos (`2`):** `src/ui/components/Primitives.tsx`, `src/ui/components/AppShell.tsx`
   - **Descripción:** Crear componentes accesibles reutilizables (`Button`, `Modal`, `StatusBadge`, `ConfirmDialog`, `ErrorBanner`, `EmptyState`) y `AppShell` (sidebar escritorio `>= 1024px`, navegación móvil `>= 360px`, contador de rollos pendientes y banner persistente de temporizador activo).
   - **Depende de:** `[TASK-03, TASK-27]`
