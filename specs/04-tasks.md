@@ -27,7 +27,7 @@
 
 ## Capa 0: Scaffolding y Configuración Base
 
-- [ ] **TASK-01 — Configuración inicial de dependencias y TypeScript estricto**
+- [x] **TASK-01 — Configuración inicial de dependencias y TypeScript estricto**
   - **Archivos (`2`):** `package.json`, `tsconfig.json`
   - **Descripción:** Configurar dependencias (`react`, `react-dom`, `zustand`, `lucide-react`) y devDependencies (`typescript`, `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `vite-plugin-pwa`, `vitest`, `fake-indexeddb`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@types/react`, `@types/react-dom`), scripts (`dev`, `build`, `typecheck`, `test`, `verify`) y `tsconfig.json` con `strict: true`, `noUncheckedIndexedAccess: true` y exclusión de `any`.
   - **Depende de:** `[]`
