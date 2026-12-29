@@ -484,4 +484,70 @@ describe('createCameraStudioStore', () => {
     expect(store.getState().activeTab).toBe('rolls');
     expect(store.getState().activeDevSessionId).toBeNull();
   });
+
+  it('creates, updates, archives, and reactivates suppliers with IndexedDB persistence (AC-045.1, AC-045.2, AC-045.3)', async () => {
+    const harness = makeHarness();
+    const store = createCameraStudioStore(harness.deps);
+    await store.getState().initialize();
+
+    expect(store.getState().dataset.suppliers).toHaveLength(0);
+
+    // Alta
+    const created = await store.getState().saveSupplier({
+      name: 'Foto Química Central',
+      categories: ['Química', 'Película'],
+      contactInfo: 'contacto@fotoquimica.local',
+      address: 'Av. Reforma 123',
+      website: 'https://fotoquimica.local',
+      notes: 'Distribuidor principal',
+    });
+    expect(created.record.name).toBe('Foto Química Central');
+    expect(created.record.status).toBe('Activo');
+    expect(store.getState().dataset.suppliers).toHaveLength(1);
+    expect(store.getState().errorMessage).toBeNull();
+
+    // Edición
+    const updated = await store.getState().saveSupplier(
+      {
+        name: 'Foto Química Central',
+        categories: ['Química', 'Laboratorio'],
+        contactInfo: 'lab@fotoquimica.local',
+        address: 'Av. Reforma 123, Int. 2',
+        website: 'https://fotoquimica.local',
+        notes: 'Ahora también revela C-41',
+      },
+      created.record.id,
+    );
+    expect(updated.record.id).toBe(created.record.id);
+    expect(updated.record.categories).toEqual(['Química', 'Laboratorio']);
+    expect(updated.record.contactInfo).toBe('lab@fotoquimica.local');
+
+    // Archivo
+    const archived = await store
+      .getState()
+      .toggleMasterCatalogStatus('suppliers', created.record.id, 'Archivado');
+    expect(archived.record.status).toBe('Archivado');
+
+    // Persistencia real tras recarga desde IndexedDB
+    const storeAfterArchive = createCameraStudioStore(harness.deps);
+    await storeAfterArchive.getState().initialize();
+    const persistedArchived = storeAfterArchive
+      .getState()
+      .dataset.suppliers.find((item) => item.id === created.record.id);
+    expect(persistedArchived?.status).toBe('Archivado');
+    expect(persistedArchived?.categories).toEqual(['Química', 'Laboratorio']);
+
+    // Reactivación
+    const reactivated = await storeAfterArchive
+      .getState()
+      .toggleMasterCatalogStatus('suppliers', created.record.id, 'Activo');
+    expect(reactivated.record.status).toBe('Activo');
+
+    const storeAfterReactivate = createCameraStudioStore(harness.deps);
+    await storeAfterReactivate.getState().initialize();
+    const persistedActive = storeAfterReactivate
+      .getState()
+      .dataset.suppliers.find((item) => item.id === created.record.id);
+    expect(persistedActive?.status).toBe('Activo');
+  });
 });
