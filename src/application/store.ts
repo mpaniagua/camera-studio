@@ -6,6 +6,7 @@ import type {
   FilmStockInput,
   NegativeFormatInput,
   SimpleCatalogInput,
+  SupplierInput,
 } from '../domain/catalogRules';
 import type { CreateDevSessionInput } from '../domain/devSessionRules';
 import type { FilmRollInput } from '../domain/filmRollRules';
@@ -35,6 +36,7 @@ import type {
   Lens,
   PhotoSession,
   RecordStatus,
+  Supplier,
 } from '../domain/types';
 import { createBrowserDependencies, type AppDependencies } from './appServices';
 import {
@@ -51,6 +53,7 @@ import {
   saveFilmStock as saveFilmStockUseCase,
   saveLensMount as saveLensMountUseCase,
   saveNegativeFormat as saveNegativeFormatUseCase,
+  saveSupplier as saveSupplierUseCase,
   toggleMasterCatalogStatus as toggleMasterCatalogStatusUseCase,
   type MasterCatalogKey,
   type MasterCatalogRecord,
@@ -152,6 +155,14 @@ export interface CameraStudioState {
     input: DevFormulaInput,
     existingId?: EntityId,
   ): Promise<SaveResult<CameraStudioDataset['devFormulas'][number]>>;
+  /**
+   * Crea o actualiza un proveedor en el catálogo maestro.
+   * @see REQ-045 (AC-045.1, AC-045.2)
+   */
+  saveSupplier(
+    input: SupplierInput,
+    existingId?: EntityId,
+  ): Promise<SaveResult<Supplier>>;
   toggleMasterCatalogStatus(
     catalogKey: MasterCatalogKey,
     id: EntityId,
@@ -431,6 +442,13 @@ export function createCameraStudioStore(
         runMutation(
           'No se pudo guardar la fórmula de revelado.',
           () => saveDevFormulaUseCase(get().dataset, get().deps, input, existingId),
+          (result) => ({ dataset: result.dataset }),
+        ),
+
+      saveSupplier: (input, existingId) =>
+        runMutation(
+          'No se pudo guardar el proveedor.',
+          () => saveSupplierUseCase(get().dataset, get().deps, input, existingId),
           (result) => ({ dataset: result.dataset }),
         ),
 
