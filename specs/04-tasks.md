@@ -351,7 +351,7 @@
 
 ## Capa 7: Integración Final de Aplicación (`src/`)
 
-- [ ] **TASK-38 — Ensamblado raíz de la aplicación y registro PWA**
+- [x] **TASK-38 — Ensamblado raíz de la aplicación y registro PWA**
   - **Archivos (`2`):** `src/App.tsx`, `src/main.tsx`
   - **Descripción:** Conectar `useCameraStudioStore.initialize()`, enrutamiento por pestañas y vistas de detalle dentro de `AppShell` (aterrizando en `SessionsView`), manejo global de errores y registro del Service Worker PWA en `main.tsx`.
   - **Depende de:** `[TASK-28, TASK-29, TASK-30, TASK-31, TASK-32, TASK-33, TASK-34, TASK-35, TASK-36, TASK-37]`
