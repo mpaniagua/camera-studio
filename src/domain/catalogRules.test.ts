@@ -9,6 +9,8 @@ import type {
   AnalogFormatCategory,
   LensMount,
   NegativeFormat,
+  Supplier,
+  SupplierCategory,
 } from './types';
 import {
   DuplicateNameError,
@@ -24,6 +26,7 @@ import {
   createFilmStock,
   createLensMount,
   createNegativeFormat,
+  createSupplier,
   forbidPhysicalDelete,
   setMasterRecordStatus,
   updateAccessoryType,
@@ -33,6 +36,7 @@ import {
   updateFilmStock,
   updateLensMount,
   updateNegativeFormat,
+  updateSupplier,
 } from './catalogRules';
 
 const NOW = '2026-12-28T12:00:00.000Z';
@@ -738,6 +742,229 @@ describe('catalogRules', () => {
       expect(() => forbidPhysicalDelete('Monturas de Lente')).toThrow(
         PhysicalDeleteForbiddenError,
       );
+    });
+  });
+
+  describe('Supplier (REQ-045 / AC-045.1, AC-045.2, AC-045.3)', () => {
+    it('AC-045.1: creates a Supplier with deduplicated categories and trimmed optional fields', () => {
+      const created: Supplier = createSupplier(
+        'sup-1',
+        {
+          name: '  Foto Regis  ',
+          categories: ['Equipo', 'Película', 'Equipo'],
+          contactInfo: '  ventas@ejemplo.test  ',
+          address: '  CDMX  ',
+          website: '  fotoregis.example  ',
+          notes: '  Entrega local  ',
+        },
+        [],
+        NOW,
+      );
+
+      expect(created).toEqual({
+        id: 'sup-1',
+        name: 'Foto Regis',
+        categories: ['Equipo', 'Película'],
+        contactInfo: 'ventas@ejemplo.test',
+        address: 'CDMX',
+        website: 'fotoregis.example',
+        notes: 'Entrega local',
+        status: 'Activo',
+        createdAt: NOW,
+        updatedAt: NOW,
+      });
+    });
+
+    it('AC-045.1: creates a Supplier without categories', () => {
+      const created = createSupplier(
+        'sup-2',
+        {
+          name: 'Lab Analógico Centro',
+          categories: [],
+          contactInfo: '',
+          address: '',
+          website: '',
+          notes: '',
+        },
+        [],
+        NOW,
+      );
+
+      expect(created.categories).toEqual([]);
+      expect(created.status).toBe('Activo');
+    });
+
+    it('AC-045.1: updates a Supplier preserving id, createdAt, and status', () => {
+      const original = createSupplier(
+        'sup-1',
+        {
+          name: 'Foto Regis',
+          categories: ['Equipo'],
+          contactInfo: 'ventas@ejemplo.test',
+          address: 'CDMX',
+          website: 'fotoregis.example',
+          notes: 'Inicial',
+        },
+        [],
+        NOW,
+      );
+
+      const updated = updateSupplier(
+        original,
+        {
+          name: 'Foto Regis Centro',
+          categories: ['Equipo', 'Química'],
+          contactInfo: '  contacto@ejemplo.test  ',
+          address: '  Centro CDMX  ',
+          website: '  fotoregis.example/centro  ',
+          notes: '  Actualizado  ',
+        },
+        [original],
+        LATER,
+      );
+
+      expect(updated).toEqual({
+        id: 'sup-1',
+        name: 'Foto Regis Centro',
+        categories: ['Equipo', 'Química'],
+        contactInfo: 'contacto@ejemplo.test',
+        address: 'Centro CDMX',
+        website: 'fotoregis.example/centro',
+        notes: 'Actualizado',
+        status: 'Activo',
+        createdAt: NOW,
+        updatedAt: LATER,
+      });
+      expect(original.name).toBe('Foto Regis');
+    });
+
+    it('AC-045.2: rejects empty name, case-insensitive active duplicate, and invalid category', () => {
+      const existing = createSupplier(
+        'sup-1',
+        {
+          name: 'Foto Regis',
+          categories: ['Equipo', 'Película'],
+          contactInfo: '',
+          address: '',
+          website: '',
+          notes: '',
+        },
+        [],
+        NOW,
+      );
+
+      expect(() =>
+        createSupplier(
+          'sup-empty',
+          {
+            name: '   ',
+            categories: [],
+            contactInfo: '',
+            address: '',
+            website: '',
+            notes: '',
+          },
+          [existing],
+          NOW,
+        ),
+      ).toThrow(ValidationError);
+
+      expect(() =>
+        createSupplier(
+          'sup-dup',
+          {
+            name: 'foto regis',
+            categories: ['Laboratorio'],
+            contactInfo: '',
+            address: '',
+            website: '',
+            notes: '',
+          },
+          [existing],
+          NOW,
+        ),
+      ).toThrow(DuplicateNameError);
+
+      expect(() =>
+        createSupplier(
+          'sup-bad-cat',
+          {
+            name: 'Proveedor Inválido',
+            categories: ['Categoría Inexistente' as SupplierCategory],
+            contactInfo: '',
+            address: '',
+            website: '',
+            notes: '',
+          },
+          [existing],
+          NOW,
+        ),
+      ).toThrow(ValidationError);
+    });
+
+    it('AC-045.2: allows creating Supplier with same name when previous is Archivado', () => {
+      const archived = setMasterRecordStatus(
+        createSupplier(
+          'sup-old',
+          {
+            name: 'Foto Regis',
+            categories: ['Equipo'],
+            contactInfo: '',
+            address: '',
+            website: '',
+            notes: '',
+          },
+          [],
+          NOW,
+        ),
+        'Archivado',
+        LATER,
+      );
+
+      const created = createSupplier(
+        'sup-new',
+        {
+          name: 'foto regis',
+          categories: ['Película'],
+          contactInfo: '',
+          address: '',
+          website: '',
+          notes: '',
+        },
+        [archived],
+        LATER,
+      );
+
+      expect(created.id).toBe('sup-new');
+      expect(created.status).toBe('Activo');
+    });
+
+    it('AC-045.3: archives and reactivates Supplier via setMasterRecordStatus and forbids physical delete', () => {
+      const supplier = createSupplier(
+        'sup-lab',
+        {
+          name: 'Lab Analógico Centro',
+          categories: ['Laboratorio'],
+          contactInfo: 'lab@ejemplo.test',
+          address: 'Centro',
+          website: 'lab.example',
+          notes: 'C-41 y B&N',
+        },
+        [],
+        NOW,
+      );
+
+      const archived = setMasterRecordStatus(supplier, 'Archivado', LATER);
+      expect(archived.status).toBe('Archivado');
+      expect(archived.updatedAt).toBe(LATER);
+      expect(supplier.status).toBe('Activo');
+
+      const reactivated = setMasterRecordStatus(archived, 'Activo', '2026-12-30T12:00:00.000Z');
+      expect(reactivated.status).toBe('Activo');
+      expect(reactivated.name).toBe('Lab Analógico Centro');
+      expect(reactivated.updatedAt).toBe('2026-12-30T12:00:00.000Z');
+
+      expect(() => forbidPhysicalDelete('Proveedores')).toThrow(PhysicalDeleteForbiddenError);
     });
   });
 });
