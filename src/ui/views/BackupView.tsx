@@ -25,6 +25,7 @@ const COLLECTION_ORDER: readonly DatasetEntityKey[] = [
   'filmStocks',
   'devProcesses',
   'devFormulas',
+  'suppliers',
   'cameraBodies',
   'lenses',
   'accessories',
@@ -44,6 +45,7 @@ const COLLECTION_LABELS: Readonly<Record<DatasetEntityKey, string>> = {
   filmStocks: 'Tipos de película',
   devProcesses: 'Procesos de revelado',
   devFormulas: 'Fórmulas de revelado',
+  suppliers: 'Proveedores',
   cameraBodies: 'Cuerpos / cámaras',
   lenses: 'Lentes',
   accessories: 'Accesorios',
@@ -98,7 +100,7 @@ function extractErrorMessage(error: unknown, fallback: string): string {
 /**
  * Vista de exportación e importación atómica de respaldos locales en JSON.
  * No realiza sincronización en la nube ni llamadas de red.
- * @see REQ-042..REQ-044 (AC-042.1, AC-043.1, AC-043.2, AC-044.1), NFR-008
+ * @see REQ-042..REQ-044 (AC-042.1, AC-043.1, AC-043.2, AC-044.1), REQ-045 (AC-045.4), NFR-008
  */
 export function BackupView() {
   const fileInputId = useId();
