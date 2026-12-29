@@ -1,0 +1,477 @@
+{# See: REQ-001..REQ-007 (AC-002.1..AC-007.1), NFR-001, NFR-004, NFR-008 #}
+{% import "macros.html" as ui %}
+
+{% macro render_catalog_list(active_tab, tab_slug, records, manufacturers_by_id, processes_by_id, query, include_archived) -%}
+  <div id="catalog-list-region">
+    {% if records | length == 0 %}
+      {{ ui.empty_state(
+        "Sin registros para mostrar",
+        "No se encontraron elementos en " ~ active_tab.title ~ (" con los filtros actuales." if (query or not include_archived) else ".")
+      ) }}
+    {% else %}
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              {% if tab_slug == "formats" %}
+                <th scope="col">Categoría</th>
+                <th scope="col">Prefijo</th>
+                <th scope="col">Dimensiones</th>
+                <th scope="col">Capacidad</th>
+              {% elif tab_slug == "film-stocks" %}
+                <th scope="col">Fabricante</th>
+                <th scope="col">ISO</th>
+                <th scope="col">Proceso</th>
+                <th scope="col">Categorías</th>
+              {% elif tab_slug == "formulas" %}
+                <th scope="col">Proceso</th>
+                <th scope="col">Dilución</th>
+                <th scope="col">Temp.</th>
+                <th scope="col">Pasos</th>
+              {% else %}
+                <th scope="col">Notas / Descripción</th>
+              {% endif %}
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in records %}
+              {% set status_label = record.status.value %}
+              <tr{% if status_label == "Archivado" %} class="row-archived"{% endif %}>
+                <td>
+                  <div class="font-bold">{{ record.name }}</div>
+                  {% if tab_slug == "film-stocks" and record.notes %}
+                    <div class="text-sm text-secondary mt-2">{{ record.notes }}</div>
+                  {% elif tab_slug == "formulas" and record.preparation_notes %}
+                    <div class="text-sm text-secondary mt-2">{{ record.preparation_notes }}</div>
+                  {% endif %}
+                </td>
+
+                {% if tab_slug == "formats" %}
+                  <td>{{ record.category.value }}</td>
+                  <td>
+                    {% if record.code_prefix %}
+                      <span class="code-tag">{{ record.code_prefix }}</span>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ record.dimensions or "—" }}</td>
+                  <td class="font-mono">
+                    {% if record.standard_capacity is not none %}
+                      {{ record.standard_capacity }}
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                {% elif tab_slug == "film-stocks" %}
+                  <td>{{ manufacturers_by_id.get(record.manufacturer_id, "—") }}</td>
+                  <td class="font-mono">{{ record.nominal_iso }}</td>
+                  <td>{{ processes_by_id.get(record.recommended_process_id, "—") }}</td>
+                  <td>
+                    <div class="flex flex-wrap gap-1">
+                      {% for cat in record.available_categories %}
+                        <span class="badge badge-neutral">{{ cat.value }}</span>
+                      {% endfor %}
+                    </div>
+                  </td>
+                {% elif tab_slug == "formulas" %}
+                  <td>{{ processes_by_id.get(record.process_id, "—") }}</td>
+                  <td>{{ record.base_dilution or "—" }}</td>
+                  <td class="font-mono">{{ "%.1f"|format(record.target_temp_c) }} °C</td>
+                  <td>
+                    <div class="font-mono text-sm">{{ record.steps | length }} paso{% if record.steps | length != 1 %}s{% endif %}</div>
+                    <ul class="text-sm text-secondary mt-2" style="margin:0.25rem 0 0; padding-left:1.1rem;">
+                      {% for step in record.steps %}
+                        <li>
+                          {{ step.order }}. {{ step.name }} ({{ step.duration_seconds | format_duration }})
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  </td>
+                {% else %}
+                  <td>
+                    {% if tab_slug == "mounts" %}
+                      {{ record.notes or "—" }}
+                    {% elif tab_slug == "manufacturers" %}
+                      {{ record.country_or_notes or "—" }}
+                    {% else %}
+                      {{ record.description or "—" }}
+                    {% endif %}
+                  </td>
+                {% endif %}
+
+                <td>{{ ui.status_badge(record.status) }}</td>
+                <td>
+                  <div class="btn-group">
+                    <a
+                      class="btn btn-secondary btn-sm"
+                      href="/catalogos?tab={{ tab_slug }}&edit_id={{ record.id }}{% if query %}&query={{ query | urlencode }}{% endif %}{% if include_archived %}&include_archived=true{% endif %}#catalog-form"
+                    >
+                      Editar
+                    </a>
+                    <form method="post" action="/catalogos/{{ tab_slug }}/{{ record.id }}/estado">
+                      {% if status_label == "Activo" %}
+                        <input type="hidden" name="status" value="Archivado">
+                        <button type="submit" class="btn btn-outline btn-sm">Archivar</button>
+                      {% else %}
+                        <input type="hidden" name="status" value="Activo">
+                        <button type="submit" class="btn btn-primary btn-sm">Reactivar</button>
+                      {% endif %}
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% if hx_partial == "catalog_list" %}
+  {{ render_catalog_list(active_tab, tab_slug, records, manufacturers_by_id, processes_by_id, query, include_archived) }}
+{% else %}
+  {% extends "base.html" %}
+
+  {% block title %}{{ active_tab.title }} &middot; Catálogos &middot; Camera Studio{% endblock %}
+
+  {% block page_header %}
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Catálogos Maestros</h1>
+        <p class="page-subtitle">{{ active_tab.description }}</p>
+      </div>
+      <div class="page-actions">
+        {% if editing_record %}
+          <a class="btn btn-secondary" href="/catalogos?tab={{ tab_slug }}">Cancelar edición</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endblock %}
+
+  {% block content %}
+    <nav class="tabs" aria-label="Pestañas de catálogos maestros">
+      {% for t in tabs %}
+        <a
+          class="tab-link{% if t.slug == tab_slug %} tab-link-active{% endif %}"
+          href="/catalogos?tab={{ t.slug }}"
+          {% if t.slug == tab_slug %}aria-current="page"{% endif %}
+        >
+          {{ t.label }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% if msg %}
+      {{ ui.success_banner(msg) }}
+    {% endif %}
+
+    {% if error_message %}
+      {{ ui.error_banner(error_message, error_details) }}
+    {% endif %}
+
+    <section class="card mb-4" id="catalog-form" aria-labelledby="catalog-form-title">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="catalog-form-title">
+            {% if editing_record %}
+              Editar {{ active_tab.singular }}: {{ editing_record.name }}
+            {% else %}
+              Nuevo registro en {{ active_tab.title }}
+            {% endif %}
+          </h2>
+          <p class="card-subtitle">
+            Los registros no se eliminan físicamente; solo se archivan o reactivan.
+          </p>
+        </div>
+        {% if editing_record %}
+          {{ ui.status_badge(editing_record.status) }}
+        {% endif %}
+      </div>
+
+      {% set form_action = ("/catalogos/" ~ tab_slug ~ "/" ~ editing_record.id ~ "/editar") if editing_record else ("/catalogos/" ~ tab_slug) %}
+      {% set val_name = form_values.get("name", editing_record.name if editing_record else "") %}
+
+      <form class="form" method="post" action="{{ form_action }}">
+        {% if tab_slug == "formats" %}
+          {% set val_category = form_values.get("category", editing_record.category.value if editing_record else "35mm") %}
+          {% set val_prefix = form_values.get("code_prefix", (editing_record.code_prefix or "") if editing_record else "") %}
+          {% set val_dimensions = form_values.get("dimensions", editing_record.dimensions if editing_record else "") %}
+          {% set val_capacity = form_values.get("standard_capacity", (editing_record.standard_capacity if editing_record and editing_record.standard_capacity is not none else "")) %}
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="fmt-name">Nombre</label>
+              <input class="form-control" id="fmt-name" name="name" type="text" required value="{{ val_name }}" placeholder="Ej. 4x5 Pulgadas">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="fmt-category">Categoría</label>
+              <select class="form-select" id="fmt-category" name="category" required>
+                {% for cat in format_categories %}
+                  <option value="{{ cat.value }}"{% if val_category == cat.value %} selected{% endif %}>{{ cat.value }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fmt-prefix">Prefijo de código</label>
+              <input class="form-control font-mono" id="fmt-prefix" name="code_prefix" type="text" value="{{ val_prefix }}" placeholder="Ej. 35, 120, 4X5 (vacío en Digital)">
+              <span class="form-hint">Obligatorio en formatos analógicos. Cambiarlo solo afecta nuevas altas.</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fmt-dimensions">Dimensiones</label>
+              <input class="form-control" id="fmt-dimensions" name="dimensions" type="text" value="{{ val_dimensions }}" placeholder="Ej. 24x36 mm">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fmt-capacity">Capacidad estándar de exposiciones</label>
+              <input class="form-control font-mono" id="fmt-capacity" name="standard_capacity" type="number" min="1" step="1" value="{{ val_capacity }}" placeholder="1 en Gran Formato; 36 en 35mm">
+              <span class="form-hint">Déjalo vacío en Digital o cuando no aplique.</span>
+            </div>
+          </div>
+
+        {% elif tab_slug == "film-stocks" %}
+          {% set val_mfg = form_values.get("manufacturer_id", editing_record.manufacturer_id if editing_record else "") %}
+          {% set val_iso = form_values.get("nominal_iso", (editing_record.nominal_iso if editing_record else "")) %}
+          {% set val_proc = form_values.get("recommended_process_id", editing_record.recommended_process_id if editing_record else "") %}
+          {% set val_notes = form_values.get("notes", editing_record.notes if editing_record else "") %}
+          {% if form_values.get("available_categories") is not none %}
+            {% set val_cats = form_values.get("available_categories") %}
+          {% elif editing_record %}
+            {% set val_cats = editing_record.available_categories | map(attribute="value") | list %}
+          {% else %}
+            {% set val_cats = [] %}
+          {% endif %}
+
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="stock-name">Nombre de la película</label>
+              <input class="form-control" id="stock-name" name="name" type="text" required value="{{ val_name }}" placeholder="Ej. HP5 Plus 400">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="stock-mfg">Fabricante</label>
+              <select class="form-select" id="stock-mfg" name="manufacturer_id" required>
+                <option value="">Selecciona un fabricante…</option>
+                {% for m in manufacturer_options %}
+                  <option value="{{ m.id }}"{% if val_mfg == m.id %} selected{% endif %}>{{ m.name }}{% if m.status.value == "Archivado" %} (Archivado){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="stock-iso">ISO nominal</label>
+              <input class="form-control font-mono" id="stock-iso" name="nominal_iso" type="number" min="1" step="1" required value="{{ val_iso }}" placeholder="Ej. 400">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="stock-proc">Proceso recomendado</label>
+              <select class="form-select" id="stock-proc" name="recommended_process_id" required>
+                <option value="">Selecciona un proceso…</option>
+                {% for p in process_options %}
+                  <option value="{{ p.id }}"{% if val_proc == p.id %} selected{% endif %}>{{ p.name }}{% if p.status.value == "Archivado" %} (Archivado){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <fieldset class="form-group" style="border:0; padding:0; margin:0;">
+            <legend class="form-label form-label-required">Categorías analógicas disponibles</legend>
+            <div class="checkbox-group mt-2">
+              {% for cat in analog_categories %}
+                <label class="form-check">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="available_categories"
+                    value="{{ cat.value }}"
+                    {% if cat.value in val_cats %}checked{% endif %}
+                  >
+                  <span class="form-check-label">{{ cat.value }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <div class="form-group">
+            <label class="form-label" for="stock-notes">Notas</label>
+            <textarea class="form-textarea" id="stock-notes" name="notes" placeholder="Emulsión, grano, latitud o recomendaciones de exposición…">{{ val_notes }}</textarea>
+          </div>
+
+        {% elif tab_slug == "formulas" %}
+          {% set val_proc = form_values.get("process_id", editing_record.process_id if editing_record else "") %}
+          {% set val_dilution = form_values.get("base_dilution", editing_record.base_dilution if editing_record else "") %}
+          {% set val_temp = form_values.get("target_temp_c", (editing_record.target_temp_c if editing_record else "20.0")) %}
+          {% set val_prep = form_values.get("preparation_notes", editing_record.preparation_notes if editing_record else "") %}
+
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="formula-name">Nombre de la fórmula</label>
+              <input class="form-control" id="formula-name" name="name" type="text" required value="{{ val_name }}" placeholder="Ej. D-76 1+1 · HP5 Plus">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="formula-proc">Proceso químico</label>
+              <select class="form-select" id="formula-proc" name="process_id" required>
+                <option value="">Selecciona un proceso…</option>
+                {% for p in process_options %}
+                  <option value="{{ p.id }}"{% if val_proc == p.id %} selected{% endif %}>{{ p.name }}{% if p.status.value == "Archivado" %} (Archivado){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formula-dilution">Dilución base</label>
+              <input class="form-control" id="formula-dilution" name="base_dilution" type="text" value="{{ val_dilution }}" placeholder="Ej. 1+1, Stock, 1+50">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="formula-temp">Temperatura objetivo (°C)</label>
+              <input class="form-control font-mono" id="formula-temp" name="target_temp_c" type="number" step="0.1" required value="{{ val_temp }}">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="formula-prep">Notas de preparación</label>
+            <textarea class="form-textarea" id="formula-prep" name="preparation_notes" placeholder="Indicaciones de mezcla, volumen o precauciones…">{{ val_prep }}</textarea>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="flex flex-col gap-3">
+            <div>
+              <h3 class="card-title">Pasos de la fórmula</h3>
+              <p class="form-hint">
+                Incluye al menos un paso con nombre y duración en segundos. Las filas vacías se omiten al guardar.
+                La agitación estructurada (inicial, intervalo, duración) es opcional.
+              </p>
+            </div>
+
+            {% for step in formula_steps %}
+              <div class="card card-elevated">
+                <div class="font-bold text-sm mb-2">Paso {{ loop.index }}</div>
+                <input type="hidden" name="step_id" value="{{ step.id }}">
+                <div class="form-grid form-grid-3">
+                  <div class="form-group">
+                    <label class="form-label" for="step-name-{{ loop.index }}">Nombre del paso</label>
+                    <input class="form-control" id="step-name-{{ loop.index }}" name="step_name" type="text" value="{{ step.name }}" placeholder="Ej. Revelador">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="step-dur-{{ loop.index }}">Duración (seg)</label>
+                    <input class="form-control font-mono" id="step-dur-{{ loop.index }}" name="step_duration_seconds" type="number" min="1" step="1" value="{{ step.duration_seconds }}" placeholder="Ej. 660">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="step-ag-notes-{{ loop.index }}">Nota de agitación</label>
+                    <input class="form-control" id="step-ag-notes-{{ loop.index }}" name="step_agitation_notes" type="text" value="{{ step.agitation_notes }}" placeholder="Ej. 4 inversiones cada min">
+                  </div>
+                </div>
+                <div class="form-grid form-grid-3 mt-3">
+                  <div class="form-group">
+                    <label class="form-label" for="step-ag-init-{{ loop.index }}">Agitación inicial (seg)</label>
+                    <input class="form-control font-mono" id="step-ag-init-{{ loop.index }}" name="step_agitation_initial" type="number" min="0" step="1" value="{{ step.agitation_initial }}" placeholder="Ej. 30">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="step-ag-int-{{ loop.index }}">Intervalo agitación (seg)</label>
+                    <input class="form-control font-mono" id="step-ag-int-{{ loop.index }}" name="step_agitation_interval" type="number" min="0" step="1" value="{{ step.agitation_interval }}" placeholder="Ej. 60">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="step-ag-dur-{{ loop.index }}">Duración agitación (seg)</label>
+                    <input class="form-control font-mono" id="step-ag-dur-{{ loop.index }}" name="step_agitation_duration" type="number" min="0" step="1" value="{{ step.agitation_duration }}" placeholder="Ej. 10">
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+        {% else %}
+          {% if editing_record %}
+            {% if tab_slug == "mounts" %}
+              {% set default_notes = editing_record.notes %}
+            {% elif tab_slug == "manufacturers" %}
+              {% set default_notes = editing_record.country_or_notes %}
+            {% else %}
+              {% set default_notes = editing_record.description %}
+            {% endif %}
+          {% else %}
+            {% set default_notes = "" %}
+          {% endif %}
+          {% set val_simple_notes = form_values.get("notes_or_description", default_notes) %}
+
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="simple-name">Nombre</label>
+              <input class="form-control" id="simple-name" name="name" type="text" required value="{{ val_name }}" placeholder="Nombre del registro">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="simple-notes">
+                {% if tab_slug == "manufacturers" %}
+                  País / Notas
+                {% elif tab_slug == "mounts" %}
+                  Notas
+                {% else %}
+                  Descripción
+                {% endif %}
+              </label>
+              <input class="form-control" id="simple-notes" name="notes_or_description" type="text" value="{{ val_simple_notes }}" placeholder="Información adicional opcional">
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary">
+            {% if editing_record %}Guardar cambios{% else %}Crear registro{% endif %}
+          </button>
+          {% if editing_record %}
+            <a class="btn btn-secondary" href="/catalogos?tab={{ tab_slug }}">Cancelar</a>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="catalog-list-heading">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <h2 class="card-title" id="catalog-list-heading">{{ active_tab.title }}</h2>
+        <span class="htmx-indicator" id="catalog-loading">Actualizando lista…</span>
+      </div>
+
+      <form
+        class="filter-bar"
+        method="get"
+        action="/catalogos"
+        hx-get="/catalogos"
+        hx-target="#catalog-list-region"
+        hx-swap="outerHTML"
+        hx-trigger="change, keyup delay:250ms from:#catalog-query, submit"
+        hx-indicator="#catalog-loading"
+      >
+        <input type="hidden" name="tab" value="{{ tab_slug }}">
+        <input type="hidden" name="hx_partial" value="catalog_list">
+
+        <div class="form-group">
+          <label class="form-label" for="catalog-query">Buscar</label>
+          <input
+            class="form-control"
+            id="catalog-query"
+            name="query"
+            type="search"
+            value="{{ query }}"
+            placeholder="Filtrar por nombre, código o notas…"
+          >
+        </div>
+
+        <label class="form-check">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            name="include_archived"
+            value="true"
+            {% if include_archived %}checked{% endif %}
+          >
+          <span class="form-check-label">Mostrar archivados</span>
+        </label>
+
+        <div class="btn-group">
+          <button type="submit" class="btn btn-secondary">Filtrar</button>
+          <a class="btn btn-ghost" href="/catalogos?tab={{ tab_slug }}">Limpiar</a>
+        </div>
+      </form>
+
+      {{ render_catalog_list(active_tab, tab_slug, records, manufacturers_by_id, processes_by_id, query, include_archived) }}
+    </section>
+  {% endblock %}
+{% endif %}
