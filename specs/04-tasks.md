@@ -69,7 +69,7 @@
 
 ## Capa 1: Tipos Congelados, Jerarquía de Errores y Datos Semilla (`src/domain/`)
 
-- [~] **TASK-04 — Contratos TypeScript congelados del dominio**
+- [x] **TASK-04 — Contratos TypeScript congelados del dominio**
   - **Archivos (`1`):** `src/domain/types.ts`
   - **Descripción:** Implementar exactamente todas las enumeraciones, entidades, DTOs de snapshot del temporizador, `CameraStudioDataset`, `BackupFile` y `AppMetaRecord` especificados en `specs/03-design.md §3`. Sin imports externos. **Delta `REQ-045`:** agregar `SupplierCategory`, `Supplier`, `suppliers` en `CameraStudioDataset` y subir `BACKUP_SCHEMA_VERSION = 2`.
   - **Depende de:** `[TASK-01]`
