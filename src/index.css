@@ -1,0 +1,76 @@
+/**
+ * Camera Studio — Tokens visuales WCAG 2.1 AA y estilos base de cuarto oscuro.
+ * @see NFR-001, NFR-004, NFR-008
+ */
+@import "tailwindcss";
+
+@theme {
+  /* Superficies de alto contraste (cuarto oscuro) */
+  --color-canvas: #090d16;
+  --color-surface: #0f172a;
+  --color-surface-card: #111827;
+  --color-surface-elevated: #1e293b;
+  --color-border-default: #334155;
+  --color-border-strong: #475569;
+
+  /* Tipografía WCAG 2.1 AA (>= 4.5:1 sobre #0f172a y #1e293b) */
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+
+  /* Acentos semánticos de alto contraste */
+  --color-accent: #f59e0b;
+  --color-accent-hover: #d97706;
+  --color-accent-contrast: #0f172a;
+
+  --color-danger: #f87171;
+  --color-danger-solid: #dc2626;
+  --color-success: #34d399;
+  --color-success-solid: #059669;
+  --color-info: #60a5fa;
+
+  /* Dimensiones táctiles mínimas (NFR-004) */
+  --spacing-touch: 2.75rem;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
+  }
+}
+
+@layer utilities {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .timer-readout {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .darkroom-surface {
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+  }
+}
