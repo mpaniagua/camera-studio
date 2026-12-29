@@ -52,6 +52,15 @@ export type DevStepStatus = 'Pendiente' | 'En curso' | 'Completado' | 'Saltado';
 
 export type DevRecordMode = 'Temporizador' | 'Manual';
 
+/** @see REQ-045 */
+export type SupplierCategory =
+  | 'Equipo'
+  | 'Película'
+  | 'Química'
+  | 'Laboratorio'
+  | 'Servicio / Reparación'
+  | 'Otro';
+
 // ============================================================================
 // Módulo 1: Catálogos Maestros
 // @see REQ-001–REQ-007
@@ -160,6 +169,21 @@ export interface DevFormula {
   readonly targetTempC: number;
   /** Al menos 1 paso obligatorio */
   readonly steps: readonly FormulaStep[];
+  readonly status: RecordStatus;
+  readonly createdAt: IsoTimestamp;
+  readonly updatedAt: IsoTimestamp;
+}
+
+/** @see REQ-045 (AC-045.1–AC-045.3) */
+export interface Supplier {
+  readonly id: EntityId;
+  readonly name: string;
+  /** Lista opcional (0 o más, sin duplicados) de categorías del proveedor */
+  readonly categories: readonly SupplierCategory[];
+  readonly contactInfo: string;
+  readonly address: string;
+  readonly website: string;
+  readonly notes: string;
   readonly status: RecordStatus;
   readonly createdAt: IsoTimestamp;
   readonly updatedAt: IsoTimestamp;
@@ -415,8 +439,8 @@ export interface TimerSnapshot {
 // @see REQ-042–REQ-044, NFR-009
 // ============================================================================
 
-/** @see REQ-042–REQ-044 */
-export const BACKUP_SCHEMA_VERSION = 1 as const;
+/** @see REQ-042–REQ-045 */
+export const BACKUP_SCHEMA_VERSION = 2 as const;
 
 /** @see REQ-042–REQ-044 */
 export interface CameraStudioDataset {
@@ -427,6 +451,7 @@ export interface CameraStudioDataset {
   readonly filmStocks: readonly FilmStock[];
   readonly devProcesses: readonly DevProcess[];
   readonly devFormulas: readonly DevFormula[];
+  readonly suppliers: readonly Supplier[];
   readonly cameraBodies: readonly CameraBody[];
   readonly lenses: readonly Lens[];
   readonly accessories: readonly Accessory[];
