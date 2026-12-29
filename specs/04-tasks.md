@@ -362,7 +362,7 @@
   - **Requisitos / Criterios:** `REQ-025`, `REQ-039`, `NFR-001`, `NFR-004`, `NFR-008`
   - **Verificación:** `uv run python -c "from camera_studio.ui.template_engine import templates; templates.get_template('base.html'); templates.get_template('macros.html')"`
 
-- [ ] **TASK-39 — Vista SSR de los 7 Catálogos Maestros y editor de fórmulas**
+- [x] **TASK-39 — Vista SSR de los 7 Catálogos Maestros y editor de fórmulas**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/catalogs_pages.py`, `src/camera_studio/ui/templates/catalogs.html`
   - **Descripción:** Implementar rutas HTML/HTMX y plantilla con pestañas para los 7 catálogos (búsqueda, filtro Activo/Archivado, creación, edición, archivo/reactivación sin borrado físico) y editor interactivo de pasos y parámetros de agitación estructurada para Fórmulas de Revelado.
   - **Depende de:** `[TASK-23, TASK-29, TASK-38]`
@@ -370,7 +370,7 @@
   - **Requisitos / Criterios:** `REQ-001`–`REQ-007` (`AC-002.1`–`AC-007.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/catalogs_pages.py && uv run ruff check src/camera_studio/ui/routers/catalogs_pages.py`
 
-- [ ] **TASK-40 — Vista SSR de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
+- [x] **TASK-40 — Vista SSR de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/gear_pages.py`, `src/camera_studio/ui/templates/gear.html`
   - **Descripción:** Implementar rutas HTML/HTMX y plantilla para Cuerpos (campos condicionales montura vs. lente fijo y bloqueo visual de campos estructurales cuando están referenciados), Lentes y Accesorios (selección múltiple de cuerpos compatibles), con filtros y archivo/reactivación.
   - **Depende de:** `[TASK-22, TASK-24, TASK-29, TASK-38]`
@@ -378,7 +378,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-013` (`AC-008.1`–`AC-013.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/gear_pages.py && uv run ruff check src/camera_studio/ui/routers/gear_pages.py`
 
-- [ ] **TASK-41 — Vista SSR de Gestión de Kits con compatibilidad dinámica HTMX**
+- [x] **TASK-41 — Vista SSR de Gestión de Kits con compatibilidad dinámica HTMX**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/kits_pages.py`, `src/camera_studio/ui/templates/kits.html`
   - **Descripción:** Implementar listado, filtros y formulario HTMX (`/kits/campos-equipo`) que filtra automáticamente lentes compatibles por montura del Cuerpo (ocultando lentes en cuerpos de lente fijo), permite designar lente por defecto + adicionales y filtra accesorios explícitamente compatibles (`INV-04`), mostrando mensajes claros ante bloqueos de edición.
   - **Depende de:** `[TASK-24, TASK-29, TASK-38]`
@@ -386,7 +386,7 @@
   - **Requisitos / Criterios:** `REQ-014`–`REQ-018` (`AC-014.1`–`AC-018.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/kits_pages.py && uv run ruff check src/camera_studio/ui/routers/kits_pages.py`
 
-- [ ] **TASK-42 — Vista SSR de Inventario y Ciclo de Vida de Rollos y Placas**
+- [x] **TASK-42 — Vista SSR de Inventario y Ciclo de Vida de Rollos y Placas**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/rolls_pages.py`, `src/camera_studio/ui/templates/rolls.html`
   - **Descripción:** Implementar alta de Rollos y Placas/Chasis mostrando el código autogenerado, búsqueda por código, filtros por estado/película/categoría/modalidad, archivo manual irreversible con motivo opcional y enlaces directos a la Sesión Fotográfica y de Revelado.
   - **Depende de:** `[TASK-22, TASK-25, TASK-29, TASK-38]`
@@ -394,7 +394,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-024` (`AC-019.1`–`AC-024.1`), `NFR-004`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/rolls_pages.py && uv run ruff check src/camera_studio/ui/routers/rolls_pages.py`
 
-- [ ] **TASK-43 — Vista Principal SSR de Sesiones Fotográficas e Inicio (con alta al vuelo)**
+- [x] **TASK-43 — Vista Principal SSR de Sesiones Fotográficas e Inicio (con alta al vuelo)**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/sessions_pages.py`, `src/camera_studio/ui/templates/sessions.html`
   - **Descripción:** Implementar la ruta principal `GET /` (y `/sesiones`) mostrando `En curso` al inicio y `Finalizadas` descendentes, búsqueda/filtros HTMX, archivar/restaurar y formulario de inicio con alta al vuelo de Kit y Rollo/Placa, selección de formato de cuadro con sugerencia de exposiciones y flujo sin película para Kits digitales.
   - **Depende de:** `[TASK-22, TASK-24, TASK-25, TASK-29, TASK-38]`
@@ -402,7 +402,7 @@
   - **Requisitos / Criterios:** `REQ-018`, `REQ-019`, `REQ-025`–`REQ-028`, `REQ-033` (`AC-018.1`, `AC-025.1`–`AC-028.1`, `AC-033.1`)
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/sessions_pages.py && uv run ruff check src/camera_studio/ui/routers/sessions_pages.py`
 
-- [ ] **TASK-44 — Vista SSR de Detalle de Sesión y Registro Rápido de Exposiciones**
+- [x] **TASK-44 — Vista SSR de Detalle de Sesión y Registro Rápido de Exposiciones**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/session_detail_pages.py`, `src/camera_studio/ui/templates/session_detail.html`
   - **Descripción:** Implementar bitácora de fotogramas, formulario rápido con lente por defecto preseleccionado y restringido al Kit, ISO heredado, campos técnicos opcionales, advertencia visual suave en rollos sobre capacidad, bloqueo en `1` exposición activa para Gran Formato, edición, anulación sin renumerar y botón de finalizar sesión.
   - **Depende de:** `[TASK-22, TASK-25, TASK-29, TASK-38]`
@@ -410,7 +410,7 @@
   - **Requisitos / Criterios:** `REQ-029`–`REQ-032` (`AC-029.1`–`AC-032.2`), `NFR-004`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/session_detail_pages.py && uv run ruff check src/camera_studio/ui/routers/session_detail_pages.py`
 
-- [ ] **TASK-45 — Vista SSR de Revelado Casero (Cola, Historial y Configuración de Tanda)**
+- [x] **TASK-45 — Vista SSR de Revelado Casero (Cola, Historial y Configuración de Tanda)**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/developing_pages.py`, `src/camera_studio/ui/templates/developing.html`
   - **Descripción:** Implementar cola de rollos/placas en `Expuesto (Por revelar)`, historial de revelados completados y formulario de tanda (selección multi-formato, carga dinámica de pasos de la fórmula vía HTMX, advertencia confirmable de proceso cruzado y elección de modo `Temporizador` o `Manual`).
   - **Depende de:** `[TASK-22, TASK-26, TASK-29, TASK-38]`
@@ -418,7 +418,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-036`, `REQ-040`, `REQ-041` (`AC-034.1`, `AC-035.1`, `AC-036.1`, `AC-036.2`, `AC-040.1`)
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/developing_pages.py && uv run ruff check src/camera_studio/ui/routers/developing_pages.py`
 
-- [ ] **TASK-46 — Vista SSR del Temporizador Interactivo de Cuarto Oscuro**
+- [x] **TASK-46 — Vista SSR del Temporizador Interactivo de Cuarto Oscuro**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/dev_timer_pages.py`, `src/camera_studio/ui/templates/dev_timer.html`
   - **Descripción:** Implementar pantalla de temporizador de alto contraste con controles `>= 44×44 px` (`Iniciar`, `Pausar`, `Reanudar`, `Siguiente paso`, `Saltar paso`, `Finalizar`), indicador visual de agitación (`Agitar ahora`/`Reposo`), botón de silencio inmediato, sincronización con `timer.js` (`data-*`) y guardado con notas de resultado que transiciona atómicamente los rollos a `Revelado`.
   - **Depende de:** `[TASK-08, TASK-22, TASK-26, TASK-29, TASK-37, TASK-38]`
@@ -426,7 +426,7 @@
   - **Requisitos / Criterios:** `REQ-037`–`REQ-039`, `REQ-041` (`AC-037.1`–`AC-039.1`, `AC-041.1`), `NFR-003`, `NFR-004`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/routers/dev_timer_pages.py && uv run ruff check src/camera_studio/ui/routers/dev_timer_pages.py`
 
-- [ ] **TASK-47 — Vista SSR de Respaldo y Restauración JSON**
+- [x] **TASK-47 — Vista SSR de Respaldo y Restauración JSON**
   - **Archivos (`2`):** `src/camera_studio/ui/routers/backup_pages.py`, `src/camera_studio/ui/templates/backup.html`
   - **Descripción:** Implementar descarga `.json` (`/respaldo/exportar`), carga y pre-validación visual (`/respaldo/validar` mostrando errores detallados o resumen cuantitativo con token temporal en memoria) y confirmación/cancelación explícita (`/respaldo/restaurar`, `/respaldo/cancelar`) sin alterar SQLite hasta confirmar.
   - **Depende de:** `[TASK-27, TASK-29, TASK-38]`
