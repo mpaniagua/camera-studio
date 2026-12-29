@@ -269,7 +269,7 @@
   - **Requisitos / Criterios:** `REQ-013`, `REQ-024`, `REQ-025` (`AC-025.1`), `REQ-034` (`AC-034.1`), `REQ-039`, `REQ-045`, `NFR-002`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/selectors.test.ts`
 
-- [~] **TASK-27 — Store reactivo global (`Zustand`)**
+- [x] **TASK-27 — Store reactivo global (`Zustand`)**
   - **Archivos (`2`):** `src/application/store.ts`, `src/application/store.test.ts`
   - **Descripción:** Implementar `useCameraStudioStore` hidratando semillas e IndexedDB al inicializar, manteniendo `activeTab = 'sessions'` por defecto, recuperando cualquier sesión de revelado activa y exponiendo todas las acciones tipadas hacia los casos de uso. **Delta `REQ-045`:** exponer acción `saveSupplier` en `CameraStudioState` y añadir pruebas.
   - **Depende de:** `[TASK-06, TASK-20, TASK-21, TASK-22, TASK-23, TASK-24, TASK-25, TASK-26]`
