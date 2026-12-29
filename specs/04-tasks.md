@@ -361,7 +361,7 @@
   - **Requisitos / Criterios:** `REQ-042`–`REQ-045` (`AC-042.1`, `AC-043.1`, `AC-043.2`, `AC-044.1`, `AC-045.4`), `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/ui/views/BackupView.test.tsx`
 
-- [ ] **TASK-40 — Pruebas de componente del Catálogo de Proveedores en `CatalogsView`**
+- [x] **TASK-40 — Pruebas de componente del Catálogo de Proveedores en `CatalogsView`**
   - **Archivos (`1`):** `src/ui/views/CatalogsView.test.tsx`
   - **Descripción:** Implementar pruebas de componente para la pestaña **Proveedores** en `CatalogsView` cubriendo alta/edición/filtrado, validación de nombre duplicado/vacío y ciclo de archivado/reactivación sin borrado físico.
   - **Depende de:** `[TASK-29]`
@@ -381,7 +381,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-025`, `REQ-039`, `NFR-001`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npm run build`
 
-- [~] **TASK-39 — Prueba de integración end-to-end del flujo principal offline**
+- [x] **TASK-39 — Prueba de integración end-to-end del flujo principal offline**
   - **Archivos (`1`):** `src/App.test.tsx`
   - **Descripción:** Verificar flujo completo sobre `fake-indexeddb`: arranque con precarga semilla idempotente, aterrizaje en `Sesiones`, creación de equipo/kit/rollo (`35-2026-001`), inicio de sesión analógica, registro de exposición, cierre de sesión, revelado y exportación/restauración JSON. **Delta `REQ-045`:** incluir `suppliers` en validación de dataset, actualizar expectativa `schemaVersion: 2` y recorrer el alta de un proveedor.
   - **Depende de:** `[TASK-38]`
