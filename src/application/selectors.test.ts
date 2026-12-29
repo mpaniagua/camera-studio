@@ -32,6 +32,7 @@ function createEmptyDataset(): CameraStudioDataset {
     filmStocks: [],
     devProcesses: [],
     devFormulas: [],
+    suppliers: [],
     cameraBodies: [],
     lenses: [],
     accessories: [],
