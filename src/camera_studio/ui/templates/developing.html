@@ -1,0 +1,479 @@
+{# See: REQ-034..REQ-036, REQ-040, REQ-041 (AC-034.1, AC-035.1, AC-036.1, AC-036.2, AC-040.1), NFR-004, NFR-008 #}
+
+{% macro formula_steps_section(dilution, actual_temp_c, step_rows, formula_error=None) -%}
+  <div id="formula-steps-container" class="flex flex-col gap-3">
+    {% if formula_error %}
+      <div class="banner banner-error" role="alert">
+        <div class="banner-content">
+          <span class="banner-title">Error al cargar fórmula</span>
+          <p class="text-sm">{{ formula_error }}</p>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="form-grid form-grid-2">
+      <div class="form-group">
+        <label class="form-label" for="dilution">Dilución</label>
+        <input
+          id="dilution"
+          name="dilution"
+          type="text"
+          class="form-control"
+          value="{{ dilution | default('') }}"
+          placeholder="Ej. 1+1, Stock, 1+25"
+        >
+      </div>
+      <div class="form-group">
+        <label class="form-label form-label-required" for="actual_temp_c">Temperatura real (°C)</label>
+        <input
+          id="actual_temp_c"
+          name="actual_temp_c"
+          type="number"
+          step="0.1"
+          required
+          class="form-control"
+          value="{{ actual_temp_c | default('20') }}"
+        >
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <h3 class="card-title">Pasos de revelado</h3>
+      <span class="form-hint">Edite nombres, duraciones, agitación o parámetros estructurados según necesite.</span>
+    </div>
+
+    {% if step_rows %}
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Paso</th>
+              <th>Planificado (s)</th>
+              <th>Real (s, Manual)</th>
+              <th>Pauta de agitación</th>
+              <th>Inicial / Interv. / Dur. (s)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for step in step_rows %}
+              <tr>
+                <td class="font-mono text-secondary">{{ loop.index }}</td>
+                <td>
+                  <input
+                    type="text"
+                    name="step_name"
+                    class="form-control"
+                    aria-label="Nombre del paso {{ loop.index }}"
+                    value="{{ step.name }}"
+                    required
+                  >
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    name="step_planned_seconds"
+                    min="1"
+                    step="1"
+                    class="form-control font-mono"
+                    aria-label="Duración planificada en segundos del paso {{ loop.index }}"
+                    value="{{ step.planned_duration_seconds }}"
+                    required
+                  >
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    name="step_actual_seconds"
+                    min="0"
+                    step="1"
+                    class="form-control font-mono"
+                    aria-label="Duración real en segundos del paso {{ loop.index }}"
+                    value="{{ step.actual_duration_seconds }}"
+                    placeholder="Opcional"
+                  >
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="step_agitation_notes"
+                    class="form-control"
+                    aria-label="Pauta de agitación del paso {{ loop.index }}"
+                    value="{{ step.agitation_notes }}"
+                    placeholder="Ej. 4 inversiones"
+                  >
+                </td>
+                <td>
+                  <div class="flex gap-1 items-center">
+                    <input
+                      type="number"
+                      name="step_agitation_initial"
+                      min="0"
+                      step="1"
+                      class="form-control font-mono"
+                      aria-label="Agitación inicial en segundos del paso {{ loop.index }}"
+                      value="{{ step.agitation_initial_seconds }}"
+                      placeholder="Ini"
+                    >
+                    <input
+                      type="number"
+                      name="step_agitation_interval"
+                      min="0"
+                      step="1"
+                      class="form-control font-mono"
+                      aria-label="Intervalo de agitación en segundos del paso {{ loop.index }}"
+                      value="{{ step.agitation_interval_seconds }}"
+                      placeholder="Int"
+                    >
+                    <input
+                      type="number"
+                      name="step_agitation_duration"
+                      min="0"
+                      step="1"
+                      class="form-control font-mono"
+                      aria-label="Duración de agitación en segundos del paso {{ loop.index }}"
+                      value="{{ step.agitation_duration_seconds }}"
+                      placeholder="Dur"
+                    >
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="text-sm text-secondary">Seleccione una fórmula para precargar los pasos sugeridos.</p>
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% if hx_partial == "formula_steps" %}
+  {{ formula_steps_section(dilution, actual_temp_c, step_rows, formula_error) }}
+{% else %}
+  {% extends "base.html" %}
+  {% import "macros.html" as macros %}
+
+  {% block title %}Revelado Casero · Camera Studio{% endblock %}
+
+  {% block page_header %}
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Revelado Casero</h1>
+        <p class="page-subtitle">
+          Cola de rollos y placas expuestos, creación de tandas multi-formato e historial de procesos.
+        </p>
+      </div>
+      <div class="page-actions">
+        <span class="badge badge-exposed">{{ pending_rolls | length }} pendientes</span>
+      </div>
+    </div>
+  {% endblock %}
+
+  {% block content %}
+    {% if success_message %}
+      {{ macros.success_banner(success_message) }}
+    {% endif %}
+
+    {% if error_message %}
+      {{ macros.error_banner(error_message) }}
+    {% endif %}
+
+    {% if cross_process_warning %}
+      {{ macros.warning_banner(cross_process_warning) }}
+    {% endif %}
+
+    <form id="dev-session-form" class="flex flex-col gap-4" method="post" action="/revelado/sesiones">
+      <section class="card" aria-labelledby="pending-queue-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="pending-queue-heading" class="card-title">Cola pendiente de revelar</h2>
+            <p class="card-subtitle">
+              Seleccione uno o varios rollos o placas en estado Expuesto (Por revelar). Las sesiones digitales se excluyen automáticamente.
+            </p>
+          </div>
+          <span class="badge badge-info">{{ pending_rolls | length }} disponibles</span>
+        </div>
+
+        {% if pending_rolls %}
+          <div class="item-list">
+            {% for roll in pending_rolls %}
+              <div class="card card-elevated card-interactive">
+                <div class="flex items-center justify-between flex-wrap gap-3">
+                  <label class="form-check flex-1" for="roll-{{ roll.id }}">
+                    <input
+                      id="roll-{{ roll.id }}"
+                      class="form-check-input"
+                      type="checkbox"
+                      name="film_roll_ids"
+                      value="{{ roll.id }}"
+                      {% if roll.id in selected_roll_ids %}checked{% endif %}
+                    >
+                    <span class="flex flex-col gap-1">
+                      <span class="flex items-center flex-wrap gap-2">
+                        <span class="code-tag">{{ roll.code }}</span>
+                        <span class="font-bold">{{ roll.stock_name }}</span>
+                        <span class="badge badge-neutral">{{ roll.format_name }}</span>
+                        <span class="badge badge-analog">{{ roll.modality }}</span>
+                        <span class="badge badge-warning">{{ roll.recommended_process_name }}</span>
+                      </span>
+                      <span class="meta-list text-sm">
+                        <span class="meta-item">
+                          ISO:
+                          {% if roll.nominal_iso is not none %}{{ roll.nominal_iso }} nominal{% else %}—{% endif %}
+                          / {{ roll.planned_effective_iso }} planeado
+                        </span>
+                        {% if roll.holder_label %}
+                          <span class="meta-item">Chasis/Etiqueta: {{ roll.holder_label }}</span>
+                        {% endif %}
+                      </span>
+                    </span>
+                  </label>
+                  {% if roll.session_id %}
+                    <a class="btn btn-secondary btn-sm" href="/sesiones/{{ roll.session_id }}">
+                      Ver sesión de origen
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {{ macros.empty_state(
+            "No hay rollos ni placas pendientes",
+            "Finalice una sesión fotográfica analógica para enviar el material a esta cola de revelado.",
+            "Ir a Sesiones",
+            "/"
+          ) }}
+        {% endif %}
+      </section>
+
+      <section class="card" aria-labelledby="new-batch-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="new-batch-heading" class="card-title">Nueva tanda de revelado</h2>
+            <p class="card-subtitle">
+              Configure el proceso, la fórmula química y los pasos efectivos para iniciar el temporizador o registrar manualmente.
+            </p>
+          </div>
+        </div>
+
+        <div class="form">
+          {% if cross_process_warning %}
+            <div class="banner banner-warning" role="alert">
+              <div class="banner-content">
+                <span class="banner-title">Confirmación de proceso cruzado requerida</span>
+                <p class="text-sm">
+                  Unidades afectadas:
+                  {% for code in mismatched_roll_codes %}
+                    <span class="code-tag">{{ code }}</span>
+                  {% endfor %}
+                </p>
+                <label class="form-check mt-2" for="cross_process_confirmed">
+                  <input
+                    id="cross_process_confirmed"
+                    class="form-check-input"
+                    type="checkbox"
+                    name="cross_process_confirmed"
+                    value="true"
+                    {% if cross_process_confirmed %}checked{% endif %}
+                  >
+                  <span class="form-check-label font-bold">Confirmar proceso cruzado</span>
+                </label>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="process_id">Proceso de revelado</label>
+              <select id="process_id" name="process_id" class="form-select" required>
+                <option value="">Seleccione un proceso</option>
+                {% for process in active_processes %}
+                  <option
+                    value="{{ process.id }}"
+                    {% if process.id == selected_process_id %}selected{% endif %}
+                  >{{ process.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label form-label-required" for="formula_id">Fórmula</label>
+              <select
+                id="formula_id"
+                name="formula_id"
+                class="form-select"
+                required
+                hx-get="/revelado/formula-pasos"
+                hx-trigger="change"
+                hx-target="#formula-steps-container"
+                hx-swap="outerHTML"
+                hx-include="[name='formula_id']"
+                hx-indicator="#formula-loading"
+              >
+                <option value="">Seleccione una fórmula</option>
+                {% for formula in active_formulas %}
+                  <option
+                    value="{{ formula.id }}"
+                    {% if formula.id == selected_formula_id %}selected{% endif %}
+                  >{{ formula.name }}</option>
+                {% endfor %}
+              </select>
+              <span id="formula-loading" class="htmx-indicator">Cargando pasos de la fórmula...</span>
+            </div>
+          </div>
+
+          <fieldset class="form-group">
+            <legend class="form-label form-label-required">Modo de registro</legend>
+            <div class="flex flex-wrap gap-4">
+              <label class="form-check" for="mode-timer">
+                <input
+                  id="mode-timer"
+                  class="form-check-input"
+                  type="radio"
+                  name="mode"
+                  value="Temporizador"
+                  {% if mode != "Manual" %}checked{% endif %}
+                >
+                <span class="form-check-label">Temporizador interactivo</span>
+              </label>
+              <label class="form-check" for="mode-manual">
+                <input
+                  id="mode-manual"
+                  class="form-check-input"
+                  type="radio"
+                  name="mode"
+                  value="Manual"
+                  {% if mode == "Manual" %}checked{% endif %}
+                >
+                <span class="form-check-label">Registro manual (marca como Revelado al guardar)</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="push_pull_stops">Push / Pull (stops)</label>
+              <input
+                id="push_pull_stops"
+                name="push_pull_stops"
+                type="number"
+                step="0.5"
+                class="form-control font-mono"
+                value="{{ push_pull_stops | default('0') }}"
+              >
+              <span class="form-hint">Use valores positivos para push (ej. +1) y negativos para pull (ej. -1).</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="chemistry_prep_notes">Notas de química y preparación</label>
+              <textarea
+                id="chemistry_prep_notes"
+                name="chemistry_prep_notes"
+                class="form-textarea"
+                placeholder="Ej. Revelador recién preparado, tanque de 2 carretes..."
+              >{{ chemistry_prep_notes | default('') }}</textarea>
+            </div>
+          </div>
+
+          {{ formula_steps_section(dilution, actual_temp_c, step_rows, formula_error) }}
+
+          <div class="form-group">
+            <label class="form-label" for="result_notes">Notas de resultado (modo Manual)</label>
+            <textarea
+              id="result_notes"
+              name="result_notes"
+              class="form-textarea"
+              placeholder="Ej. Negativos densos y limpios, sin rayones..."
+            >{{ result_notes | default('') }}</textarea>
+          </div>
+
+          <div class="btn-group">
+            {% if cross_process_warning %}
+              <button type="submit" class="btn btn-warning btn-lg">
+                Confirmar proceso cruzado y crear tanda
+              </button>
+            {% else %}
+              <button type="submit" class="btn btn-primary btn-lg">
+                Crear tanda de revelado
+              </button>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <section class="card mt-4" aria-labelledby="history-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="history-heading" class="card-title">Historial de revelados</h2>
+          <p class="card-subtitle">Sesiones de revelado ordenadas de la más reciente a la más antigua.</p>
+        </div>
+        <span class="badge badge-neutral">{{ dev_history | length }} registros</span>
+      </div>
+
+      {% if dev_history %}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Proceso</th>
+                <th>Fórmula</th>
+                <th>Rollos / Placas</th>
+                <th>Modo</th>
+                <th>Estado</th>
+                <th>Notas</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in dev_history %}
+                <tr>
+                  <td class="font-mono">{{ item.started_at | format_iso_date }}</td>
+                  <td>{{ item.process_name }}</td>
+                  <td>
+                    <div class="flex flex-col gap-1">
+                      <span class="font-bold">{{ item.formula_name }}</span>
+                      <span class="text-sm text-muted">
+                        {% if item.dilution %}{{ item.dilution }} &middot; {% endif %}{{ item.actual_temp_c }} °C
+                        {% if item.push_pull_stops != 0 %} &middot; {{ "%+g"|format(item.push_pull_stops) }} EV{% endif %}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="flex flex-wrap gap-1">
+                      {% for code in item.roll_codes %}
+                        <span class="code-tag">{{ code }}</span>
+                      {% endfor %}
+                    </div>
+                  </td>
+                  <td>{{ item.mode.value }}</td>
+                  <td>{{ macros.status_badge(item.status) }}</td>
+                  <td>{{ item.result_notes if item.result_notes else "—" }}</td>
+                  <td>
+                    {% if item.is_active_timer %}
+                      <a class="btn btn-primary btn-sm" href="/revelado/{{ item.id }}/temporizador">
+                        Abrir temporizador
+                      </a>
+                    {% else %}
+                      <span class="text-sm text-muted">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ macros.empty_state(
+          "Sin revelados registrados",
+          "Cuando inicie o registre una tanda de revelado aparecerá aquí."
+        ) }}
+      {% endif %}
+    </section>
+  {% endblock %}
+{% endif %}
