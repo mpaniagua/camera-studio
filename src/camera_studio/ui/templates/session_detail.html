@@ -1,0 +1,417 @@
+{# See: REQ-029..REQ-032 (AC-029.1..AC-032.2), INV-03, INV-05, INV-07, NFR-004, NFR-008 #}
+{% from "macros.html" import status_badge, error_banner, success_banner, warning_banner, empty_state %}
+
+{% macro exposures_section() -%}
+<section id="exposures-section" class="flex flex-col gap-4" aria-label="Registro y bitácora de exposiciones">
+  {% if error_message %}
+    {{ error_banner(error_message, error_details) }}
+  {% endif %}
+  {% if success_message %}
+    {{ success_banner(success_message) }}
+  {% endif %}
+  {% if warning_message %}
+    {{ warning_banner(warning_message) }}
+  {% endif %}
+
+  {% if session is not none %}
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Exposiciones activas</div>
+        <div class="stat-value">{{ active_count }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Anuladas</div>
+        <div class="stat-value">{{ annulled_count }}</div>
+      </div>
+      {% if roll is not none %}
+        <div class="stat-card">
+          <div class="stat-label">Capacidad esperada</div>
+          <div class="stat-value">{{ roll.expected_exposures }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Modalidad</div>
+          <div class="stat-value" style="font-size: 1.1rem;">{{ roll.modality.value }}</div>
+        </div>
+      {% else %}
+        <div class="stat-card">
+          <div class="stat-label">Capacidad</div>
+          <div class="stat-value" style="font-size: 1.1rem;">Sin límite</div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if is_in_progress %}
+      {% if plate_limit_reached %}
+        <div class="banner banner-warning" role="status" aria-live="polite">
+          <div class="banner-content">
+            <span class="banner-title">Tope de placa/chasis alcanzado</span>
+            <p class="text-sm">
+              Esta unidad de Gran Formato (<strong>{{ roll.code if roll is not none else 'Placa' }}</strong>)
+              ya tiene <strong>1</strong> exposición activa. Para registrar una toma de reemplazo,
+              primero debes anular la exposición activa previa en la bitácora inferior.
+            </p>
+          </div>
+        </div>
+      {% else %}
+        <article class="card card-elevated">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Registro rápido de exposición</h2>
+              <p class="card-subtitle">
+                Siguiente fotograma: <span class="code-tag">#{{ (exposures[-1].frame_number + 1) if exposures else 1 }}</span>
+              </p>
+            </div>
+          </div>
+
+          <form
+            class="form"
+            method="post"
+            action="/sesiones/{{ session.id }}/exposiciones"
+            hx-post="/sesiones/{{ session.id }}/exposiciones"
+            hx-target="#exposures-section"
+            hx-swap="outerHTML"
+          >
+            <div class="form-grid form-grid-3">
+              <div class="form-group">
+                <label class="form-label form-label-required" for="exp-lens">Lente</label>
+                {% if is_interchangeable_lens %}
+                  {% set selected_lens = form_values.get('lens_id') or default_lens_id or '' %}
+                  <select id="exp-lens" name="lens_id" class="form-select" required>
+                    {% for opt in kit_lens_options %}
+                      <option value="{{ opt.id }}"{% if opt.id == selected_lens %} selected{% endif %}>
+                        {{ opt.label }}{% if opt.is_default %} (por defecto){% endif %}
+                      </option>
+                    {% endfor %}
+                  </select>
+                  <span class="form-hint">Solo lentes pertenecientes al kit de esta sesión.</span>
+                {% else %}
+                  <input
+                    id="exp-lens"
+                    type="text"
+                    class="form-control"
+                    value="{% if body is not none and body.fixed_lens is not none %}Lente integrado {{ body.fixed_lens.focal_length_mm | round(1) }}mm f/{{ body.fixed_lens.max_aperture | round(1) }}{% else %}Lente integrado del cuerpo{% endif %}"
+                    readonly
+                    aria-readonly="true"
+                  >
+                  <span class="form-hint">Cuerpo de lente fijo; no admite lentes externos.</span>
+                {% endif %}
+              </div>
+
+              <div class="form-group">
+                <label class="form-label form-label-required" for="exp-iso">ISO efectivo</label>
+                <input
+                  id="exp-iso"
+                  name="effective_iso"
+                  type="number"
+                  min="1"
+                  step="1"
+                  class="form-control font-mono"
+                  value="{{ form_values.get('effective_iso') or default_iso }}"
+                  required
+                >
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="exp-shutter">Velocidad</label>
+                <input
+                  id="exp-shutter"
+                  name="shutter_speed"
+                  type="text"
+                  class="form-control font-mono"
+                  placeholder="Ej. 1/250"
+                  value="{{ form_values.get('shutter_speed', '') }}"
+                >
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="exp-aperture">Apertura</label>
+                <input
+                  id="exp-aperture"
+                  name="aperture"
+                  type="text"
+                  class="form-control font-mono"
+                  placeholder="Ej. f/8"
+                  value="{{ form_values.get('aperture', '') }}"
+                >
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="exp-comp">Compensación (EV)</label>
+                <input
+                  id="exp-comp"
+                  name="exposure_compensation"
+                  type="text"
+                  class="form-control font-mono"
+                  placeholder="Ej. +1/3"
+                  value="{{ form_values.get('exposure_compensation', '') }}"
+                >
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="exp-filter">Filtro</label>
+                <input
+                  id="exp-filter"
+                  name="filter"
+                  type="text"
+                  class="form-control"
+                  placeholder="Ej. Amarillo K2, ND8"
+                  value="{{ form_values.get('filter', '') }}"
+                >
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="exp-notes">Notas</label>
+              <textarea
+                id="exp-notes"
+                name="notes"
+                class="form-textarea"
+                rows="2"
+                placeholder="Luz, escena, medición o referencias de encuadre"
+              >{{ form_values.get('notes', '') }}</textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="htmx-indicator">Guardando exposición…</span>
+              <button type="submit" class="btn btn-primary">
+                Registrar exposición
+              </button>
+            </div>
+          </form>
+        </article>
+      {% endif %}
+    {% endif %}
+
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Bitácora de exposiciones</h2>
+          <p class="card-subtitle">
+            Numeración inmutable sin renumeración ni borrado físico.
+          </p>
+        </div>
+      </div>
+
+      {% if exposures %}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Hora</th>
+                <th>Lente</th>
+                <th>ISO</th>
+                <th>Parámetros</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for exp in exposures %}
+                {% set is_annulled = (exp.status.value == status_annulled_value) %}
+                <tr class="{% if is_annulled %}row-annulled{% endif %}">
+                  <td>
+                    <span class="code-tag">#{{ exp.frame_number }}</span>
+                  </td>
+                  <td class="font-mono text-sm">
+                    {{ exp.taken_at | format_iso_date }}
+                  </td>
+                  <td>
+                    {% if exp.lens_id is not none %}
+                      {{ lens_labels.get(exp.lens_id, exp.lens_id) }}
+                    {% else %}
+                      Lente integrado
+                    {% endif %}
+                  </td>
+                  <td class="font-mono font-bold">
+                    {{ exp.effective_iso }}
+                  </td>
+                  <td>
+                    <div class="flex flex-wrap gap-2 text-sm">
+                      {% if exp.shutter_speed %}<span class="font-mono">{{ exp.shutter_speed }}</span>{% endif %}
+                      {% if exp.aperture %}<span class="font-mono">{{ exp.aperture }}</span>{% endif %}
+                      {% if exp.exposure_compensation %}<span class="font-mono">{{ exp.exposure_compensation }}</span>{% endif %}
+                      {% if exp.filter %}<span class="text-secondary">Filtro: {{ exp.filter }}</span>{% endif %}
+                    </div>
+                    {% if exp.notes %}
+                      <p class="text-sm text-secondary mt-2">{{ exp.notes }}</p>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {{ status_badge(exp.status) }}
+                  </td>
+                  <td>
+                    <div class="flex flex-col gap-2">
+                      {% if can_edit_exposures %}
+                        <details class="disclosure"{% if edit_exp_id == exp.id %} open{% endif %}>
+                          <summary class="btn btn-secondary btn-sm">Editar</summary>
+                          <div class="disclosure-body">
+                            <form
+                              class="form"
+                              method="post"
+                              action="/sesiones/{{ session.id }}/exposiciones/{{ exp.id }}/editar"
+                              hx-post="/sesiones/{{ session.id }}/exposiciones/{{ exp.id }}/editar"
+                              hx-target="#exposures-section"
+                              hx-swap="outerHTML"
+                            >
+                              {% if is_interchangeable_lens %}
+                                <div class="form-group">
+                                  <label class="form-label" for="edit-lens-{{ exp.id }}">Lente</label>
+                                  <select id="edit-lens-{{ exp.id }}" name="lens_id" class="form-select" required>
+                                    {% for opt in kit_lens_options %}
+                                      <option value="{{ opt.id }}"{% if opt.id == exp.lens_id %} selected{% endif %}>
+                                        {{ opt.label }}
+                                      </option>
+                                    {% endfor %}
+                                  </select>
+                                </div>
+                              {% endif %}
+                              <div class="form-grid form-grid-2">
+                                <div class="form-group">
+                                  <label class="form-label" for="edit-iso-{{ exp.id }}">ISO</label>
+                                  <input id="edit-iso-{{ exp.id }}" name="effective_iso" type="number" min="1" step="1" class="form-control font-mono" value="{{ exp.effective_iso }}" required>
+                                </div>
+                                <div class="form-group">
+                                  <label class="form-label" for="edit-shutter-{{ exp.id }}">Velocidad</label>
+                                  <input id="edit-shutter-{{ exp.id }}" name="shutter_speed" type="text" class="form-control font-mono" value="{{ exp.shutter_speed }}">
+                                </div>
+                                <div class="form-group">
+                                  <label class="form-label" for="edit-aperture-{{ exp.id }}">Apertura</label>
+                                  <input id="edit-aperture-{{ exp.id }}" name="aperture" type="text" class="form-control font-mono" value="{{ exp.aperture }}">
+                                </div>
+                                <div class="form-group">
+                                  <label class="form-label" for="edit-comp-{{ exp.id }}">Compensación</label>
+                                  <input id="edit-comp-{{ exp.id }}" name="exposure_compensation" type="text" class="form-control font-mono" value="{{ exp.exposure_compensation }}">
+                                </div>
+                              </div>
+                              <div class="form-group">
+                                <label class="form-label" for="edit-filter-{{ exp.id }}">Filtro</label>
+                                <input id="edit-filter-{{ exp.id }}" name="filter" type="text" class="form-control" value="{{ exp.filter }}">
+                              </div>
+                              <div class="form-group">
+                                <label class="form-label" for="edit-notes-{{ exp.id }}">Notas</label>
+                                <textarea id="edit-notes-{{ exp.id }}" name="notes" class="form-textarea" rows="2">{{ exp.notes }}</textarea>
+                              </div>
+                              <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+                            </form>
+                          </div>
+                        </details>
+                      {% endif %}
+
+                      {% if not is_annulled %}
+                        <form
+                          method="post"
+                          action="/sesiones/{{ session.id }}/exposiciones/{{ exp.id }}/anular"
+                          hx-post="/sesiones/{{ session.id }}/exposiciones/{{ exp.id }}/anular"
+                          hx-target="#exposures-section"
+                          hx-swap="outerHTML"
+                        >
+                          <button type="submit" class="btn btn-danger btn-sm btn-block">Anular</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty_state(
+          'Sin exposiciones registradas',
+          'Registra la primera toma usando el formulario superior.' if is_in_progress else 'Esta sesión finalizó sin exposiciones registradas.'
+        ) }}
+      {% endif %}
+    </article>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{% if hx_partial == 'exposures_section' %}
+  {{ exposures_section() }}
+{% else %}
+  {% extends "base.html" %}
+
+  {% block title %}
+    {% if session is not none %}{{ session.title }} · Camera Studio{% else %}Sesión no encontrada · Camera Studio{% endif %}
+  {% endblock %}
+
+  {% block page_header %}
+    {% if not_found or session is none %}
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Sesión no encontrada</h1>
+          <p class="page-subtitle">El identificador solicitado no existe en la base local.</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn btn-secondary" href="/">Volver a sesiones</a>
+        </div>
+      </div>
+    {% else %}
+      <div class="page-header">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <a class="btn btn-ghost btn-sm" href="/">← Sesiones</a>
+            {{ status_badge(session.status) }}
+            <span class="badge {% if is_analog %}badge-analog{% else %}badge-digital{% endif %}">
+              {{ session.type.value }}
+            </span>
+            {% if roll is not none %}
+              <span class="code-tag">{{ roll.code }}</span>
+            {% endif %}
+          </div>
+          <h1 class="page-title">{{ session.title }}</h1>
+          <div class="meta-list mt-2">
+            <span class="meta-item">
+              <strong>Kit:</strong> {{ kit.name if kit is not none else session.kit_id }}
+            </span>
+            <span class="meta-item">
+              <strong>Cuerpo:</strong>
+              {% if body is not none %}{{ body.brand }} {{ body.model }}{% else %}{{ session.body_id }}{% endif %}
+            </span>
+            {% if frame_format is not none %}
+              <span class="meta-item">
+                <strong>Formato:</strong> {{ frame_format.name }}
+              </span>
+            {% endif %}
+            {% if film_stock is not none %}
+              <span class="meta-item">
+                <strong>Película:</strong> {{ film_stock.name }}
+              </span>
+            {% endif %}
+            {% if session.location %}
+              <span class="meta-item">
+                <strong>Ubicación:</strong> {{ session.location }}
+              </span>
+            {% endif %}
+            <span class="meta-item">
+              <strong>Inicio:</strong> {{ session.started_at | format_iso_date }}
+            </span>
+            {% if session.finished_at %}
+              <span class="meta-item">
+                <strong>Cierre:</strong> {{ session.finished_at | format_iso_date }}
+              </span>
+            {% endif %}
+          </div>
+          {% if session.notes %}
+            <p class="text-sm text-secondary mt-2">{{ session.notes }}</p>
+          {% endif %}
+        </div>
+
+        <div class="page-actions">
+          {% if is_in_progress %}
+            <form method="post" action="/sesiones/{{ session.id }}/finalizar">
+              <button type="submit" class="btn btn-warning">
+                Finalizar sesión
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  {% endblock %}
+
+  {% block content %}
+    {{ exposures_section() }}
+  {% endblock %}
+{% endif %}
