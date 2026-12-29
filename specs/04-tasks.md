@@ -106,7 +106,7 @@
 
 ## Capa 3: Reglas de Dominio Puras (`src/camera_studio/domain/`)
 
-- [ ] **TASK-09 — Reglas puras de los 7 Catálogos Maestros**
+- [x] **TASK-09 — Reglas puras de los 7 Catálogos Maestros**
   - **Archivos (`2`):** `src/camera_studio/domain/catalog_rules.py`, `tests/domain/test_catalog_rules.py`
   - **Descripción:** Implementar creación, edición, unicidad insensible a mayúsculas entre activos, validación de ISO positivo y categorías analógicas en `FilmStock`, validación de pasos positivos en `DevFormula`, cambio de estado `Activo`/`Archivado` y `forbid_physical_delete`.
   - **Depende de:** `[TASK-04, TASK-05, TASK-07]`
@@ -130,7 +130,7 @@
   - **Requisitos / Criterios:** `REQ-014`–`REQ-018` (`AC-014.1`–`AC-018.1`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/kit_rules.py tests/domain/test_kit_rules.py && uv run pytest tests/domain/test_kit_rules.py`
 
-- [ ] **TASK-12 — Reglas puras de Rollos/Placas y Máquina de Estados (`INV-02`, `INV-03`)**
+- [x] **TASK-12 — Reglas puras de Rollos/Placas y Máquina de Estados (`INV-02`, `INV-03`)**
   - **Archivos (`2`):** `src/camera_studio/domain/film_roll_rules.py`, `tests/domain/test_film_roll_rules.py`
   - **Descripción:** Implementar `is_valid_film_roll_transition`, `assert_valid_film_roll_transition`, `is_roll_compatible_with_frame_format`, `create_film_roll` (código `INV-01`, capacidad forzada `1` en `Placa/Chasis`) y `archive_film_roll` (irreversible desde `En Stock` o `Revelado` con motivo opcional).
   - **Depende de:** `[TASK-04, TASK-05, TASK-07]`
@@ -198,7 +198,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-012`, `REQ-020`, `NFR-002`, `NFR-005`
   - **Verificación:** `uv run mypy src/camera_studio/infrastructure/db/models.py tests/infrastructure/test_models.py && uv run pytest tests/infrastructure/test_models.py`
 
-- [ ] **TASK-20 — Implementación atómica de `SqlAlchemyRepository` (write-through + bulk)**
+- [x] **TASK-20 — Implementación atómica de `SqlAlchemyRepository` (write-through + bulk)**
   - **Archivos (`2`):** `src/camera_studio/infrastructure/db/repository.py`, `tests/infrastructure/test_repository.py`
   - **Descripción:** Implementar `SqlAlchemyRepository` cumpliendo `StorageRepositoryPort`: `ensure_seeded` idempotente, `load_dataset` con lectura Core rápida y caché *write-through* segura por hilo (`RLock`), `commit_batch` en transacción atómica `BEGIN IMMEDIATE` + `PRAGMA defer_foreign_keys = ON` y `replace_all_data` con inserción masiva Core. Probar idempotencia de semillas, rollback atómico ante error, persistencia entre reinicios y rendimiento bulk (`NFR-005`, `NFR-007`).
   - **Depende de:** `[TASK-05, TASK-06, TASK-16, TASK-19]`
