@@ -25,3 +25,21 @@ npm-debug.log*
 # Archivos del sistema operativo
 .DS_Store
 Thumbs.db
+
+# Python / uv / herramientas de calidad
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Base de datos local SQLite (datos locales del usuario)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal

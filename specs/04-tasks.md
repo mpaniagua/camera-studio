@@ -30,7 +30,7 @@
 
 ## Capa 0: Scaffolding, Configuración y Activos Estáticos Offline
 
-- [ ] **TASK-01 — Configuración de proyecto Python (`pyproject.toml`) y fixtures base de pruebas**
+- [x] **TASK-01 — Configuración de proyecto Python (`pyproject.toml`) y fixtures base de pruebas**
   - **Archivos (`2`):** `pyproject.toml`, `tests/conftest.py`
   - **Descripción:** Configurar `pyproject.toml` con `hatchling` (`packages = ["src/camera_studio"]`), dependencias runtime (`fastapi`, `uvicorn[standard]`, `sqlalchemy`, `pydantic`, `jinja2`, `python-multipart`), grupo dev (`pytest`, `httpx`, `mypy`, `ruff`), `mypy` estricto (`strict = true`, `mypy_path = "src"`, `namespace_packages = true`, `explicit_package_bases = true`), `ruff` y `pytest` (`pythonpath = ["src"]`). Crear `tests/conftest.py` con fixtures puros de reloj fijo (`fixed_now_iso`, `fixed_now_ms`) y URL SQLite temporal (`tmp_sqlite_url`).
   - **Depende de:** `[]`
