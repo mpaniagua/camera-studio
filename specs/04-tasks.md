@@ -38,7 +38,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-006`
   - **Verificación:** `uv sync && uv run mypy src tests && uv run ruff check src tests`
 
-- [ ] **TASK-02 — Paquete raíz y configuración de entorno local**
+- [x] **TASK-02 — Paquete raíz y configuración de entorno local**
   - **Archivos (`2`):** `src/camera_studio/__init__.py`, `src/camera_studio/config.py`
   - **Descripción:** Crear el marcador raíz del paquete (`__version__ = "1.0.0"`) y `AppSettings` congelado (`database_url`, `host`, `port`, `enable_cache`) con carga desde variables de entorno (`CAMERA_STUDIO_DB_PATH`, `CAMERA_STUDIO_HOST`, `CAMERA_STUDIO_PORT`) apuntando por defecto al archivo local `sqlite:///data/camera_studio.db`.
   - **Depende de:** `[TASK-01]`
@@ -46,7 +46,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-006`
   - **Verificación:** `uv run mypy src/camera_studio/config.py && uv run ruff check src/camera_studio/config.py`
 
-- [ ] **TASK-03 — Hoja de estilos local WCAG 2.1 AA y responsive sin CDN**
+- [x] **TASK-03 — Hoja de estilos local WCAG 2.1 AA y responsive sin CDN**
   - **Archivos (`2`):** `src/camera_studio/ui/static/css/input.css`, `src/camera_studio/ui/static/css/app.css`
   - **Descripción:** Definir los tokens visuales de cuarto oscuro (contraste `>= 4.5:1` texto normal y `>= 3:1` texto grande/temporizador), utilidades responsive `360px`–`1920px+` con `0 px` de desbordamiento horizontal y targets táctiles `>= 44×44 px` en `input.css`, generando `app.css` listo para servirse localmente sin llamadas a internet.
   - **Depende de:** `[TASK-01]`
@@ -58,7 +58,7 @@
 
 ## Capa 1: Contratos Congelados, Jerarquía de Errores y Datos Semilla (`src/camera_studio/domain/`)
 
-- [ ] **TASK-04 — Contratos Python congelados del dominio**
+- [x] **TASK-04 — Contratos Python congelados del dominio**
   - **Archivos (`1`):** `src/camera_studio/domain/types.py`
   - **Descripción:** Implementar exactamente todas las enumeraciones `StrEnum`, dataclasses `frozen=True, slots=True`, `TimerSnapshot`, `CameraStudioDataset`, `BackupFile`, `BackupValidationSummary` y `BackupValidationResult` definidos en `specs/03-design.md §3`. Solo stdlib Python.
   - **Depende de:** `[TASK-01]`
@@ -338,7 +338,7 @@
 
 ## Capa 7: Interfaz Web Full-Stack SSR (`src/camera_studio/ui/` — Jinja2 + HTMX + `timer.js`)
 
-- [ ] **TASK-36 — Activos estáticos vendored locales (HTMX 2.x e ícono SVG)**
+- [x] **TASK-36 — Activos estáticos vendored locales (HTMX 2.x e ícono SVG)**
   - **Archivos (`2`):** `src/camera_studio/ui/static/js/htmx.min.js`, `src/camera_studio/ui/static/icon.svg`
   - **Descripción:** Incorporar localmente el script de HTMX 2.x (cero dependencias de CDN externas) y el ícono vectorial SVG de Camera Studio servidos desde `/static/`.
   - **Depende de:** `[TASK-01]`
