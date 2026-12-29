@@ -1,0 +1,413 @@
+{# See: REQ-019..REQ-024 (AC-019.1..AC-024.1), INV-01..INV-03, NFR-004, NFR-008 #}
+{% from "macros.html" import status_badge, error_banner, success_banner, empty_state %}
+
+{% macro render_rolls_list(rolls, film_stocks_by_id, formats_by_id, sessions_by_id, dev_sessions_by_id, manufacturers_by_id) -%}
+  <div id="rolls-list" class="item-list" aria-live="polite">
+    {% if rolls %}
+      <p class="text-sm text-secondary mb-2">
+        Mostrando <strong class="font-mono">{{ rolls | length }}</strong>
+        {% if rolls | length == 1 %}unidad{% else %}unidades{% endif %}.
+      </p>
+
+      {% for roll in rolls %}
+        {% set stock = film_stocks_by_id.get(roll.film_stock_id) %}
+        {% set fmt = formats_by_id.get(roll.format_id) %}
+        {% set mfg = manufacturers_by_id.get(stock.manufacturer_id) if stock is not none else none %}
+        {% set linked_session = sessions_by_id.get(roll.session_id) if roll.session_id is not none else none %}
+        {% set linked_dev = dev_sessions_by_id.get(roll.dev_session_id) if roll.dev_session_id is not none else none %}
+        {% set status_value = roll.status.value %}
+
+        <article class="card{% if status_value == 'Archivado' %} row-archived{% endif %}">
+          <div class="card-header">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="code-tag">{{ roll.code }}</span>
+              {{ status_badge(roll.status) }}
+              <span class="badge badge-neutral">{{ roll.modality.value }}</span>
+            </div>
+            <div class="text-sm text-muted font-mono">
+              ISO {{ roll.planned_effective_iso }}
+              &middot;
+              {% if roll.modality.value == 'Placa/Chasis' %}
+                1 exposición máx.
+              {% else %}
+                {{ roll.expected_exposures }} exp. esp.
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div>
+              <h3 class="card-title">
+                {% if stock is not none %}
+                  {{ stock.name }}
+                {% else %}
+                  Película desconocida
+                {% endif %}
+              </h3>
+              <p class="card-subtitle">
+                {% if mfg is not none %}{{ mfg.name }} &middot; {% endif %}
+                {% if fmt is not none %}{{ fmt.name }}{% else %}{{ roll.format_category.value }}{% endif %}
+                &middot; Categoría: {{ roll.format_category.value }}
+              </p>
+            </div>
+
+            <div class="meta-list">
+              {% if roll.holder_label %}
+                <span class="meta-item">
+                  <strong>Chasis / etiqueta:</strong> {{ roll.holder_label }}
+                </span>
+              {% endif %}
+              <span class="meta-item">
+                <strong>Alta:</strong> {{ roll.created_at | format_iso_date }}
+              </span>
+              {% if roll.updated_at != roll.created_at %}
+                <span class="meta-item">
+                  <strong>Actualizado:</strong> {{ roll.updated_at | format_iso_date }}
+                </span>
+              {% endif %}
+            </div>
+
+            {% if roll.notes %}
+              <p class="text-sm text-secondary">{{ roll.notes }}</p>
+            {% endif %}
+
+            {% if status_value == 'Archivado' and roll.archive_reason %}
+              <p class="text-sm text-muted">
+                <strong>Motivo de archivo:</strong> {{ roll.archive_reason }}
+              </p>
+            {% endif %}
+
+            {% if linked_session is not none or linked_dev is not none %}
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                {% if linked_session is not none %}
+                  <a class="btn btn-secondary btn-sm" href="/sesiones/{{ linked_session.id }}">
+                    Sesión: {{ linked_session.title }}
+                  </a>
+                {% endif %}
+                {% if linked_dev is not none %}
+                  {% if linked_dev.mode.value == 'Temporizador' %}
+                    <a class="btn btn-outline btn-sm" href="/revelado/{{ linked_dev.id }}/temporizador">
+                      Revelado ({{ linked_dev.status.value }})
+                    </a>
+                  {% else %}
+                    <a class="btn btn-outline btn-sm" href="/revelado">
+                      Revelado ({{ linked_dev.status.value }})
+                    </a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+
+          {% if status_value in ('En Stock', 'Revelado') %}
+            <div class="card-footer">
+              <details class="disclosure" style="width: 100%;">
+                <summary>
+                  <span>Archivar unidad ({{ roll.code }})</span>
+                  <span class="text-sm text-muted">Irreversible</span>
+                </summary>
+                <div class="disclosure-body">
+                  <p class="text-sm text-secondary mb-3">
+                    Archivar esta unidad es una operación irreversible (sin borrado físico).
+                    El código <strong class="font-mono">{{ roll.code }}</strong> no volverá a reutilizarse.
+                  </p>
+                  <form method="post" action="/rollos/{{ roll.id }}/archivar" class="form">
+                    <div class="form-group">
+                      <label class="form-label" for="archive-reason-{{ roll.id }}">
+                        Motivo de archivo (opcional)
+                      </label>
+                      <input
+                        id="archive-reason-{{ roll.id }}"
+                        name="reason"
+                        type="text"
+                        class="form-control"
+                        placeholder="Ej. Velo accidental, deterioro físico, archivo definitivo..."
+                      >
+                    </div>
+                    <div class="btn-group">
+                      <button type="submit" class="btn btn-danger btn-sm">
+                        Confirmar archivo irreversible
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </details>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    {% else %}
+      {{ empty_state(
+        "No hay rollos ni placas que coincidan",
+        "Ajusta los filtros de búsqueda o registra una nueva unidad en el formulario superior."
+      ) }}
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% if hx_partial == "rolls_list" %}
+  {{ render_rolls_list(rolls, film_stocks_by_id, formats_by_id, sessions_by_id, dev_sessions_by_id, manufacturers_by_id) }}
+{% else %}
+{% extends "base.html" %}
+
+{% block title %}Rollos y Placas — Camera Studio{% endblock %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Rollos y Placas</h1>
+      <p class="page-subtitle">
+        Inventario analógico con códigos deterministas inmutables (PREFIJO-AÑO-NNN) y trazabilidad 1:1.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-secondary" href="/">Ir a Sesiones</a>
+      <a class="btn btn-outline" href="/revelado">Cola de Revelado</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% if error_message %}
+    {{ error_banner(error_message, error_details) }}
+  {% endif %}
+
+  {% if created_code %}
+    <div class="banner banner-success" role="status" aria-live="polite">
+      <div class="banner-content">
+        <span class="banner-title">Unidad registrada correctamente</span>
+        <p class="text-sm">
+          Código autogenerado e inmutable:
+          <span class="code-tag">{{ created_code }}</span>
+          {% if msg %} &middot; {{ msg }}{% endif %}
+        </p>
+      </div>
+    </div>
+  {% elif msg %}
+    {{ success_banner(msg) }}
+  {% endif %}
+
+  <section class="stat-grid" aria-label="Resumen de inventario de película">
+    <div class="stat-card">
+      <div class="stat-label">Total unidades</div>
+      <div class="stat-value">{{ total_rolls_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">En Stock</div>
+      <div class="stat-value">{{ in_stock_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cargados</div>
+      <div class="stat-value">{{ loaded_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Expuestos (Por revelar)</div>
+      <div class="stat-value">{{ exposed_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Revelados</div>
+      <div class="stat-value">{{ developed_count }}</div>
+    </div>
+  </section>
+
+  <section class="mb-4" aria-labelledby="new-roll-heading">
+    <details class="disclosure"{% if error_message or total_rolls_count == 0 %} open{% endif %}>
+      <summary id="new-roll-heading">
+        <span>+ Alta de nuevo Rollo o Placa / Chasis</span>
+        <span class="text-sm text-muted">Código automático</span>
+      </summary>
+      <div class="disclosure-body">
+        {% if active_film_stocks and active_analog_formats %}
+          <form method="post" action="/rollos" class="form">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label form-label-required" for="film_stock_id">Tipo de Película</label>
+                <select id="film_stock_id" name="film_stock_id" class="form-select" required>
+                  <option value="">Selecciona una película...</option>
+                  {% for stock in active_film_stocks %}
+                    {% set cats = stock.available_categories | map(attribute='value') | join(', ') %}
+                    <option
+                      value="{{ stock.id }}"
+                      {% if form_values.get('film_stock_id') == stock.id %}selected{% endif %}
+                    >
+                      {{ stock.name }} (ISO {{ stock.nominal_iso }} &middot; {{ cats }})
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label form-label-required" for="format_id">Formato Analógico</label>
+                <select id="format_id" name="format_id" class="form-select" required>
+                  <option value="">Selecciona un formato...</option>
+                  {% for fmt in active_analog_formats %}
+                    <option
+                      value="{{ fmt.id }}"
+                      {% if form_values.get('format_id') == fmt.id %}selected{% endif %}
+                    >
+                      {{ fmt.name }} [{{ fmt.code_prefix or fmt.category.value }}]
+                      {% if fmt.standard_capacity is not none %}
+                        &middot; {{ fmt.standard_capacity }} exp.
+                      {% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="expected_exposures">Exposiciones esperadas</label>
+                <input
+                  id="expected_exposures"
+                  name="expected_exposures"
+                  type="number"
+                  min="1"
+                  step="1"
+                  class="form-control"
+                  value="{{ form_values.get('expected_exposures', '') }}"
+                  placeholder="Auto (formato o 36)"
+                >
+                <span class="form-hint">En Placa/Chasis se fija automáticamente en 1.</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="planned_effective_iso">ISO efectivo planeado</label>
+                <input
+                  id="planned_effective_iso"
+                  name="planned_effective_iso"
+                  type="number"
+                  min="1"
+                  step="1"
+                  class="form-control"
+                  value="{{ form_values.get('planned_effective_iso', '') }}"
+                  placeholder="Auto (ISO nominal)"
+                >
+                <span class="form-hint">Déjalo vacío para usar el ISO nominal de la película.</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="holder_label">Etiqueta de chasis (opcional)</label>
+                <input
+                  id="holder_label"
+                  name="holder_label"
+                  type="text"
+                  class="form-control"
+                  value="{{ form_values.get('holder_label', '') }}"
+                  placeholder="Ej. Chasis #3 Cara A"
+                >
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="notes">Notas (opcional)</label>
+              <textarea
+                id="notes"
+                name="notes"
+                class="form-textarea"
+                placeholder="Lote, push/pull planeado, observaciones de carga..."
+              >{{ form_values.get('notes', '') }}</textarea>
+            </div>
+
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Registrar en stock</button>
+            </div>
+          </form>
+        {% else %}
+          <p class="text-sm text-secondary">
+            Necesitas al menos un Tipo de Película activo y un Formato Analógico activo en
+            <a href="/catalogos">Catálogos</a> para registrar rollos o placas.
+          </p>
+        {% endif %}
+      </div>
+    </details>
+  </section>
+
+  <section aria-label="Filtros de rollos y placas">
+    <form
+      method="get"
+      action="/rollos"
+      class="filter-bar"
+      hx-get="/rollos"
+      hx-target="#rolls-list"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+      hx-trigger="submit, change delay:150ms"
+      hx-indicator="#rolls-loading"
+    >
+      <div class="form-group">
+        <label class="form-label" for="filter-query">Buscar por código o nota</label>
+        <input
+          id="filter-query"
+          name="query"
+          type="search"
+          class="form-control"
+          value="{{ filters.query }}"
+          placeholder="Ej. 35-2026-001, chasis..."
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="filter-status">Estado</label>
+        <select id="filter-status" name="status" class="form-select">
+          <option value="">Todos</option>
+          {% for st in roll_statuses %}
+            <option value="{{ st.value }}"{% if filters.status == st.value %} selected{% endif %}>
+              {{ st.value }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="filter-stock">Tipo de Película</label>
+        <select id="filter-stock" name="film_stock_id" class="form-select">
+          <option value="">Todas</option>
+          {% for stock in all_film_stocks %}
+            <option
+              value="{{ stock.id }}"
+              {% if filters.film_stock_id == stock.id %}selected{% endif %}
+            >
+              {{ stock.name }}{% if stock.status.value == 'Archivado' %} (Archivado){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="filter-category">Categoría</label>
+        <select id="filter-category" name="category" class="form-select">
+          <option value="">Todas</option>
+          {% for cat in analog_categories %}
+            <option value="{{ cat.value }}"{% if filters.category == cat.value %} selected{% endif %}>
+              {{ cat.value }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="filter-modality">Modalidad</label>
+        <select id="filter-modality" name="modality" class="form-select">
+          <option value="">Todas</option>
+          {% for mod in film_modalities %}
+            <option value="{{ mod.value }}"{% if filters.modality == mod.value %} selected{% endif %}>
+              {{ mod.value }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="btn-group">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a class="btn btn-ghost btn-sm" href="/rollos">Limpiar</a>
+        <span id="rolls-loading" class="htmx-indicator" role="status">Actualizando...</span>
+      </div>
+    </form>
+  </section>
+
+  <section aria-label="Listado de rollos y placas">
+    {{ render_rolls_list(rolls, film_stocks_by_id, formats_by_id, sessions_by_id, dev_sessions_by_id, manufacturers_by_id) }}
+  </section>
+{% endblock %}
+{% endif %}
