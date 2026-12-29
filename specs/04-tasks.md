@@ -226,7 +226,7 @@
   - **Requisitos / Criterios:** `REQ-013`, `REQ-024`, `REQ-025` (`AC-025.1`), `REQ-034` (`AC-034.1`), `REQ-039`, `NFR-002`
   - **Verificación:** `uv run mypy src/camera_studio/application/selectors.py tests/application/test_selectors.py && uv run pytest tests/application/test_selectors.py`
 
-- [ ] **TASK-23 — Casos de uso de los 7 Catálogos Maestros**
+- [x] **TASK-23 — Casos de uso de los 7 Catálogos Maestros**
   - **Archivos (`2`):** `src/camera_studio/application/catalog_use_cases.py`, `tests/application/test_catalog_use_cases.py`
   - **Descripción:** Orquestar alta, edición y archivo/reactivación de Formatos, Monturas, Tipos de Accesorios, Fabricantes, Tipos de Película, Procesos y Fórmulas validando con `catalog_rules.py` y persistiendo en `SqlAlchemyRepository`.
   - **Depende de:** `[TASK-09, TASK-16, TASK-21]`
@@ -234,7 +234,7 @@
   - **Requisitos / Criterios:** `REQ-002`–`REQ-007` (`AC-002.1`–`AC-007.1`)
   - **Verificación:** `uv run mypy src/camera_studio/application/catalog_use_cases.py tests/application/test_catalog_use_cases.py && uv run pytest tests/application/test_catalog_use_cases.py`
 
-- [ ] **TASK-24 — Casos de uso de Equipo Propio y Kits**
+- [x] **TASK-24 — Casos de uso de Equipo Propio y Kits**
   - **Archivos (`2`):** `src/camera_studio/application/gear_use_cases.py`, `tests/application/test_gear_use_cases.py`
   - **Descripción:** Orquestar alta, edición y archivo/reactivación de Cuerpos, Lentes, Accesorios y Kits (incluyendo creación al vuelo) validando con `gear_rules.py` y `kit_rules.py` sobre SQLite real.
   - **Depende de:** `[TASK-10, TASK-11, TASK-16, TASK-21]`
@@ -242,7 +242,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-018` (`AC-008.1`–`AC-018.1`)
   - **Verificación:** `uv run mypy src/camera_studio/application/gear_use_cases.py tests/application/test_gear_use_cases.py && uv run pytest tests/application/test_gear_use_cases.py`
 
-- [ ] **TASK-25 — Casos de uso de Rollos/Placas, Sesiones Fotográficas y Exposiciones**
+- [x] **TASK-25 — Casos de uso de Rollos/Placas, Sesiones Fotográficas y Exposiciones**
   - **Archivos (`2`):** `src/camera_studio/application/session_use_cases.py`, `tests/application/test_session_use_cases.py`
   - **Descripción:** Orquestar alta/archivo de Rollos y Placas, inicio/finalización/archivo de Sesiones (con transición atómica sesión + rollo en una sola transacción SQLite) y alta/edición/anulación de Exposiciones.
   - **Depende de:** `[TASK-12, TASK-13, TASK-16, TASK-21]`
@@ -250,7 +250,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-033` (`AC-019.1`–`AC-033.1`), `NFR-005`
   - **Verificación:** `uv run mypy src/camera_studio/application/session_use_cases.py tests/application/test_session_use_cases.py && uv run pytest tests/application/test_session_use_cases.py`
 
-- [ ] **TASK-26 — Casos de uso de Revelado Casero y Persistencia del Temporizador**
+- [x] **TASK-26 — Casos de uso de Revelado Casero y Persistencia del Temporizador**
   - **Archivos (`2`):** `src/camera_studio/application/dev_session_use_cases.py`, `tests/application/test_dev_session_use_cases.py`
   - **Descripción:** Orquestar creación de tandas (`Temporizador` y `Manual`), controles del temporizador con persistencia inmediata en SQLite en cada transición (`REQ-039`) y cierre atómico transicionando todos los rollos de la tanda a `Revelado`.
   - **Depende de:** `[TASK-14, TASK-16, TASK-21]`
@@ -258,7 +258,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-041` (`AC-034.1`–`AC-041.1`), `NFR-003`, `NFR-005`
   - **Verificación:** `uv run mypy src/camera_studio/application/dev_session_use_cases.py tests/application/test_dev_session_use_cases.py && uv run pytest tests/application/test_dev_session_use_cases.py`
 
-- [ ] **TASK-27 — Casos de uso de Respaldo y Restauración JSON**
+- [x] **TASK-27 — Casos de uso de Respaldo y Restauración JSON**
   - **Archivos (`2`):** `src/camera_studio/application/backup_use_cases.py`, `tests/application/test_backup_use_cases.py`
   - **Descripción:** Implementar `export_backup_use_case`, `inspect_backup_json_use_case` (sin alterar SQLite) y `restore_backup_use_case` (validación previa + reemplazo atómico `replace_all_data` preservando consecutivos `INV-01` y dejando intacta la base si falla).
   - **Depende de:** `[TASK-15, TASK-16, TASK-21]`
@@ -278,7 +278,7 @@
   - **Requisitos / Criterios:** `REQ-001`–`REQ-044`, `NFR-009`
   - **Verificación:** `uv run mypy src/camera_studio/api/schemas.py && uv run ruff check src/camera_studio/api/schemas.py`
 
-- [ ] **TASK-29 — Dependencias FastAPI y mapeo de errores de dominio a HTTP**
+- [x] **TASK-29 — Dependencias FastAPI y mapeo de errores de dominio a HTTP**
   - **Archivos (`2`):** `src/camera_studio/api/dependencies.py`, `tests/api/test_error_handlers.py`
   - **Descripción:** Implementar `get_app_dependencies`, `map_domain_error_to_http_status`, `register_domain_exception_handlers(app)` y el almacén en memoria seguro por hilo `PendingRestoreStore` para confirmaciones de respaldo; verificar códigos `404`/`405`/`409`/`422`/`500` con `TestClient`.
   - **Depende de:** `[TASK-05, TASK-21]`
@@ -346,7 +346,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-008`
   - **Verificación:** `test -s src/camera_studio/ui/static/js/htmx.min.js && test -s src/camera_studio/ui/static/icon.svg`
 
-- [ ] **TASK-37 — Motor de plantillas Jinja2 y script determinista del temporizador (`timer.js`)**
+- [x] **TASK-37 — Motor de plantillas Jinja2 y script determinista del temporizador (`timer.js`)**
   - **Archivos (`2`):** `src/camera_studio/ui/template_engine.py`, `src/camera_studio/ui/static/js/timer.js`
   - **Descripción:** Configurar `Jinja2Templates`, filtros de formato (duración `MM:SS`, fecha local legible desde ISO UTC), helper `render_page(request, template, context, deps)` que inyecta `pending_dev_count` y `active_dev_session`; implementar `timer.js` con cálculo por *timestamps* (`INV-08`), refresco cada `200 ms` + `visibilitychange`, tonos sintetizados Web Audio API (`OscillatorNode`), `navigator.vibrate`, botón de silencio inmediato y `Screen Wake Lock API` con degradación segura.
   - **Depende de:** `[TASK-08, TASK-22]`
