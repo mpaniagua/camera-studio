@@ -1,0 +1,318 @@
+{# See: REQ-037..REQ-039, REQ-041 (AC-037.1..AC-039.1, AC-041.1), INV-08, NFR-003, NFR-004, NFR-008 #}
+{% import "macros.html" as macros %}
+
+{% macro render_timer_panel() -%}
+<div id="timer-panel" class="flex flex-col gap-4">
+  {% if error_message %}
+    {{ macros.error_banner(error_message, error_details) }}
+  {% endif %}
+
+  {% if success_message %}
+    {{ macros.success_banner(success_message) }}
+  {% endif %}
+
+  {% set is_completed = dev_session.status.value == 'Completada' %}
+  {% set is_paused = dev_session.status.value == 'Pausada' %}
+
+  {% if is_completed %}
+    <div class="card card-elevated">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Sesión de revelado completada</h2>
+          <p class="card-subtitle">
+            Finalizada el {{ dev_session.completed_at | format_iso_date }}.
+          </p>
+        </div>
+        {{ macros.status_badge(dev_session.status) }}
+      </div>
+      {% if dev_session.result_notes %}
+        <div class="card-body">
+          <p class="text-sm text-secondary font-bold">Notas de resultado</p>
+          <p class="text-sm">{{ dev_session.result_notes }}</p>
+        </div>
+      {% endif %}
+      <div class="card-footer">
+        <a class="btn btn-secondary" href="/revelado">Volver a Revelado</a>
+      </div>
+    </div>
+  {% elif snapshot is not none and active_step is not none %}
+    {% set ag_cfg = active_step.agitation_config %}
+    {% set ag_initial = ag_cfg.initial_seconds if ag_cfg is not none else 0 %}
+    {% set ag_interval = ag_cfg.interval_seconds if ag_cfg is not none else 0 %}
+    {% set ag_duration = ag_cfg.duration_seconds if ag_cfg is not none else 0 %}
+    {% set ag_phase = snapshot.agitation.phase.value %}
+    {% if snapshot.is_step_overtime %}
+      {% set initial_ag_label = 'Paso completado' %}
+    {% elif snapshot.agitation.is_agitating %}
+      {% set initial_ag_label = 'Agitación inicial' if ag_phase == 'initial' else 'Agitar ahora' %}
+    {% elif ag_phase == 'rest' %}
+      {% set initial_ag_label = 'Reposo' %}
+    {% else %}
+      {% set initial_ag_label = 'Sin agitación programada' %}
+    {% endif %}
+    {% if snapshot.agitation.seconds_until_next_transition is not none %}
+      {% if snapshot.agitation.is_agitating %}
+        {% set initial_ag_countdown = 'Detener en ' ~ snapshot.agitation.seconds_until_next_transition ~ ' s' %}
+      {% else %}
+        {% set initial_ag_countdown = 'Próxima agitación en ' ~ snapshot.agitation.seconds_until_next_transition ~ ' s' %}
+      {% endif %}
+    {% else %}
+      {% set initial_ag_countdown = '' %}
+    {% endif %}
+
+    <section
+      class="timer-display{% if snapshot.agitation.is_agitating %} is-agitating{% endif %}{% if snapshot.is_step_overtime %} is-overtime{% endif %}"
+      aria-label="Temporizador de cuarto oscuro"
+      data-darkroom-timer
+      data-server-now-ms="{{ server_now_ms }}"
+      data-planned-duration-ms="{{ snapshot.planned_duration_ms }}"
+      data-segment-started-at-ms="{{ dev_session.timer_state.segment_started_at_ms if dev_session.timer_state.segment_started_at_ms is not none else '' }}"
+      data-accumulated-ms="{{ dev_session.timer_state.accumulated_before_segment_ms }}"
+      data-is-running="{{ 'true' if snapshot.is_running else 'false' }}"
+      data-agitation-initial="{{ ag_initial }}"
+      data-agitation-interval="{{ ag_interval }}"
+      data-agitation-duration="{{ ag_duration }}"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2" style="width: 100%;">
+        <div class="flex items-center gap-2">
+          <span class="timer-step-label">
+            Paso {{ snapshot.active_step_index + 1 }} de {{ dev_session.steps | length }}
+          </span>
+          {{ macros.status_badge(dev_session.status) }}
+        </div>
+        <button
+          type="button"
+          class="btn btn-secondary sound-toggle"
+          data-timer-mute-toggle
+          aria-pressed="false"
+        >Silenciar</button>
+      </div>
+
+      <h2 class="timer-step-title">{{ snapshot.step_name }}</h2>
+
+      <div
+        class="timer-digits"
+        data-timer-remaining
+        aria-live="off"
+        aria-label="Tiempo restante del paso"
+      >{{ snapshot.remaining_ms | format_duration_ms }}</div>
+
+      <div class="timer-meta">
+        <span>
+          Transcurrido:
+          <strong class="font-mono" data-timer-elapsed>{{ snapshot.elapsed_ms | format_duration_ms }}</strong>
+        </span>
+        <span>
+          Planificado:
+          <strong class="font-mono">{{ snapshot.planned_duration_ms | format_duration_ms }}</strong>
+        </span>
+      </div>
+
+      <div
+        class="agitation-indicator {% if snapshot.agitation.is_agitating %}agitation-active{% else %}agitation-rest{% endif %}"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="agitation-title" data-timer-agitation-label>{{ initial_ag_label }}</span>
+        <span class="agitation-countdown" data-timer-agitation-countdown>{{ initial_ag_countdown }}</span>
+        {% if active_step.agitation_notes %}
+          <span class="text-sm">{{ active_step.agitation_notes }}</span>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="timer-controls" role="group" aria-label="Controles del temporizador">
+      {% if not snapshot.is_running and dev_session.timer_state.accumulated_before_segment_ms == 0 and active_step.status.value == 'Pendiente' %}
+        <form
+          method="post"
+          action="/revelado/{{ dev_session.id }}/temporizador/start"
+          hx-post="/revelado/{{ dev_session.id }}/temporizador/start"
+          hx-target="#timer-panel"
+          hx-swap="outerHTML"
+        >
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Iniciar</button>
+        </form>
+      {% elif snapshot.is_running %}
+        <form
+          method="post"
+          action="/revelado/{{ dev_session.id }}/temporizador/pause"
+          hx-post="/revelado/{{ dev_session.id }}/temporizador/pause"
+          hx-target="#timer-panel"
+          hx-swap="outerHTML"
+        >
+          <button type="submit" class="btn btn-warning btn-lg btn-block">Pausar</button>
+        </form>
+      {% elif is_paused %}
+        <form
+          method="post"
+          action="/revelado/{{ dev_session.id }}/temporizador/resume"
+          hx-post="/revelado/{{ dev_session.id }}/temporizador/resume"
+          hx-target="#timer-panel"
+          hx-swap="outerHTML"
+        >
+          <button type="submit" class="btn btn-success btn-lg btn-block">Reanudar</button>
+        </form>
+      {% else %}
+        <form
+          method="post"
+          action="/revelado/{{ dev_session.id }}/temporizador/start"
+          hx-post="/revelado/{{ dev_session.id }}/temporizador/start"
+          hx-target="#timer-panel"
+          hx-swap="outerHTML"
+        >
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Iniciar</button>
+        </form>
+      {% endif %}
+
+      <form
+        method="post"
+        action="/revelado/{{ dev_session.id }}/temporizador/advance"
+        hx-post="/revelado/{{ dev_session.id }}/temporizador/advance"
+        hx-target="#timer-panel"
+        hx-swap="outerHTML"
+      >
+        <button type="submit" class="btn btn-secondary btn-lg btn-block">Siguiente paso</button>
+      </form>
+
+      <form
+        method="post"
+        action="/revelado/{{ dev_session.id }}/temporizador/skip"
+        hx-post="/revelado/{{ dev_session.id }}/temporizador/skip"
+        hx-target="#timer-panel"
+        hx-swap="outerHTML"
+      >
+        <button type="submit" class="btn btn-outline btn-lg btn-block">Saltar paso</button>
+      </form>
+    </div>
+  {% else %}
+    {{ macros.warning_banner('Esta sesión de revelado fue registrada en modo manual y no utiliza temporizador activo.') }}
+  {% endif %}
+
+  <section class="card" aria-label="Pasos del proceso de revelado">
+    <div class="card-header">
+      <h2 class="card-title">Pasos de la sesión</h2>
+      <span class="text-sm text-secondary">{{ dev_session.steps | length }} paso(s)</span>
+    </div>
+    <ol class="step-list">
+      {% for step in dev_session.steps %}
+        {% set step_status = step.status.value %}
+        {% set is_active_idx = (snapshot is not none and loop.index0 == snapshot.active_step_index) %}
+        <li
+          class="step-item{% if is_active_idx or step_status == 'En curso' %} step-item-active{% elif step_status == 'Completado' %} step-item-done{% elif step_status == 'Saltado' %} step-item-skipped{% endif %}"
+        >
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold">{{ step.order }}. {{ step.name }}</span>
+              {{ macros.status_badge(step.status) }}
+            </div>
+            {% if step.agitation_notes %}
+              <p class="text-sm text-secondary">{{ step.agitation_notes }}</p>
+            {% endif %}
+          </div>
+          <div class="flex flex-col gap-1 text-sm font-mono">
+            <span>Plan: {{ step.planned_duration_seconds | format_duration }}</span>
+            <span class="text-secondary">
+              Real: {% if step.actual_duration_ms > 0 %}{{ step.actual_duration_ms | format_duration_ms }}{% else %}—{% endif %}
+            </span>
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{%- endmacro %}
+
+{% if hx_partial == 'timer_panel' %}
+  {{ render_timer_panel() }}
+{% else %}
+{% extends "base.html" %}
+
+{% block title %}Temporizador de Revelado · Camera Studio{% endblock %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Temporizador de cuarto oscuro</h1>
+      <p class="page-subtitle">
+        {{ process.name if process is not none else 'Proceso' }}
+        &middot;
+        {{ formula.name if formula is not none else 'Fórmula' }}
+        &middot;
+        Dilución {{ dev_session.dilution }}
+        &middot;
+        {{ dev_session.actual_temp_c }} °C
+        {% if dev_session.push_pull_stops != 0 %}
+          &middot; {% if dev_session.push_pull_stops > 0 %}+{% endif %}{{ dev_session.push_pull_stops }} EV
+        {% endif %}
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-secondary" href="/revelado">Volver a Revelado</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="timer-shell">
+    <section class="card" aria-label="Rollos y placas incluidos en la tanda">
+      <div class="card-header">
+        <h2 class="card-title">Tanda de revelado</h2>
+        {{ macros.status_badge(dev_session.status) }}
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for roll in included_rolls %}
+          <span class="code-tag" title="{{ stocks_by_id.get(roll.film_stock_id, '') }}">
+            {{ roll.code }}
+          </span>
+        {% else %}
+          <span class="text-sm text-secondary">Sin rollos o placas asociados.</span>
+        {% endfor %}
+      </div>
+      {% if dev_session.chemistry_prep_notes %}
+        <p class="text-sm text-secondary mt-3">
+          <strong>Preparación:</strong> {{ dev_session.chemistry_prep_notes }}
+        </p>
+      {% endif %}
+    </section>
+
+    {{ render_timer_panel() }}
+
+    {% if dev_session.status.value != 'Completada' %}
+      <section class="card" aria-label="Cierre y guardado del revelado">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Finalizar revelado</h2>
+            <p class="card-subtitle">
+              Al guardar, todos los rollos o placas de la tanda pasarán automáticamente a estado Revelado.
+            </p>
+          </div>
+        </div>
+        <form
+          class="form"
+          method="post"
+          action="/revelado/{{ dev_session.id }}/temporizador/complete"
+        >
+          <div class="form-group">
+            <label class="form-label" for="result_notes">Notas de resultado</label>
+            <textarea
+              id="result_notes"
+              name="result_notes"
+              class="form-textarea"
+              placeholder="Densidad del negativo, contraste, incidencias o recomendaciones para el próximo lote..."
+            >{{ dev_session.result_notes }}</textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-success btn-lg">
+              Finalizar y guardar revelado
+            </button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="/static/js/timer.js" defer></script>
+{% endblock %}
+{% endif %}
