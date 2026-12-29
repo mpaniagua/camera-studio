@@ -174,6 +174,7 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
     ).toBeTruthy();
 
     const initialDataset = useCameraStudioStore.getState().dataset;
+    expect(Object.keys(initialDataset)).toHaveLength(17);
     expect(initialDataset.negativeFormats).toHaveLength(16);
     expect(initialDataset.lensMounts).toHaveLength(12);
     expect(initialDataset.accessoryTypes).toHaveLength(8);
@@ -181,6 +182,7 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
     expect(initialDataset.filmStocks).toHaveLength(13);
     expect(initialDataset.devProcesses).toHaveLength(4);
     expect(initialDataset.devFormulas).toHaveLength(5);
+    expect(initialDataset.suppliers).toHaveLength(0);
 
     for (const key of ALL_MASTER_KEYS) {
       for (const item of initialDataset[key]) {
@@ -239,6 +241,7 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
 
     await waitFor(() => {
       const reloaded = useCameraStudioStore.getState().dataset;
+      expect(Object.keys(reloaded)).toHaveLength(17);
       expect(reloaded.negativeFormats).toHaveLength(16);
       expect(reloaded.lensMounts).toHaveLength(12);
       expect(reloaded.accessoryTypes).toHaveLength(8);
@@ -246,6 +249,7 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
       expect(reloaded.filmStocks).toHaveLength(13);
       expect(reloaded.devProcesses).toHaveLength(4);
       expect(reloaded.devFormulas).toHaveLength(5);
+      expect(reloaded.suppliers).toHaveLength(0);
 
       const persistedFormula = reloaded.devFormulas.find(
         (f) => f.id === targetFormula!.id,
@@ -543,7 +547,47 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
       expect(state.filmRolls[0]?.status).toBe('Revelado');
     });
 
-    // 7. Navegar a Respaldo y exportar JSON completo (REQ-042)
+    // 6b. Navegar a Catálogos -> Proveedores y dar de alta un proveedor (REQ-045, AC-045.1)
+    await user.click(getSidebarNav().getByRole('button', { name: 'Catálogos' }));
+    await user.click(screen.getByRole('tab', { name: 'Proveedores' }));
+    await user.click(
+      screen.getAllByRole('button', { name: /Nuevo proveedor/i })[0]!,
+    );
+
+    const supplierDialog = within(
+      await screen.findByRole('dialog', { name: 'Nuevo proveedor' }),
+    );
+    await user.type(
+      supplierDialog.getByLabelText(/Nombre del proveedor/i),
+      'Lab Analógico Centro',
+    );
+    await user.click(
+      supplierDialog.getByRole('checkbox', { name: 'Laboratorio' }),
+    );
+    await user.type(
+      supplierDialog.getByLabelText(/Contacto/i),
+      'lab@centro.example',
+    );
+    await user.type(
+      supplierDialog.getByLabelText(/Sitio web de referencia/i),
+      'centro.example',
+    );
+    await user.type(
+      supplierDialog.getByLabelText(/Notas/i),
+      'Revelado C-41 y venta de químicos.',
+    );
+    await user.click(supplierDialog.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => {
+      expect(
+        useCameraStudioStore
+          .getState()
+          .dataset.suppliers.some((s) => s.name === 'Lab Analógico Centro'),
+      ).toBe(true);
+    });
+    expect(await screen.findByText('Lab Analógico Centro')).toBeTruthy();
+
+    // 7. Navegar a Respaldo y exportar JSON completo (REQ-042, AC-045.4)
     await user.click(getSidebarNav().getByRole('button', { name: 'Respaldo' }));
     await user.click(
       screen.getByRole('button', { name: 'Exportar respaldo JSON' }),
@@ -553,7 +597,10 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
     const exportedJson = bundle1.downloads[0]!.content;
     const parsedBackup = JSON.parse(exportedJson) as BackupFile;
 
-    expect(parsedBackup.schemaVersion).toBe(1);
+    expect(parsedBackup.schemaVersion).toBe(2);
+    expect(parsedBackup.data.suppliers).toHaveLength(1);
+    expect(parsedBackup.data.suppliers[0]?.name).toBe('Lab Analógico Centro');
+    expect(parsedBackup.data.suppliers[0]?.categories).toEqual(['Laboratorio']);
     expect(parsedBackup.data.kits).toHaveLength(1);
     expect(parsedBackup.data.kits[0]?.name).toBe('Calle 35mm');
     expect(parsedBackup.data.filmRolls).toHaveLength(1);
@@ -602,6 +649,9 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
     ).toBeTruthy();
 
     const restoredState = useCameraStudioStore.getState().dataset;
+    expect(restoredState.suppliers).toHaveLength(1);
+    expect(restoredState.suppliers[0]?.name).toBe('Lab Analógico Centro');
+    expect(restoredState.suppliers[0]?.categories).toEqual(['Laboratorio']);
     expect(restoredState.filmRolls).toHaveLength(1);
     expect(restoredState.filmRolls[0]?.code).toBe('35-2026-001');
     expect(restoredState.filmRolls[0]?.status).toBe('Revelado');
@@ -611,6 +661,8 @@ describe('Camera Studio — Pruebas E2E offline (TASK-39)', () => {
 
     // Verificar persistencia real en IndexedDB de la base fresca
     const persistedFresh = await freshBundle.repository.loadDataset();
+    expect(persistedFresh.suppliers).toHaveLength(1);
+    expect(persistedFresh.suppliers[0]?.name).toBe('Lab Analógico Centro');
     expect(persistedFresh.filmRolls[0]?.code).toBe('35-2026-001');
 
     // 9. Crear un nuevo rollo 35mm tras la restauración -> debe recibir 35-2026-002
