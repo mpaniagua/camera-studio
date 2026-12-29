@@ -1,0 +1,27 @@
+# Dependencias
+node_modules/
+
+# Salida de build y caché Vite / PWA
+dist/
+dist-ssr/
+.vite/
+
+# Pruebas y cobertura
+coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Variables de entorno y configuración local
+.env
+.env.*
+!.env.example
+*.local
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
