@@ -8,45 +8,45 @@
 
 - **Nombre:** Camera Studio
 - **Versión objetivo:** v1.0 (MVP)
-- **Propósito:** Aplicación personal **100 % offline-first** (escritorio y móvil responsive / PWA) para gestionar el inventario de una colección fotográfica propia (cuerpos/cámaras, lentes, accesorios y película), organizar combinaciones reutilizables de equipo (**Kits**), llevar la bitácora operativa de **Sesiones Fotográficas** (analógicas y digitales, exposición por exposición) y conducir y registrar procesos de **Revelado Casero** mediante un temporizador interactivo o registro manual.
+- **Propósito:** Aplicación personal **100 % local-first / offline** (servidor local Python con interfaz web responsive para escritorio y móvil en `localhost` o red local LAN) para gestionar el inventario de una colección fotográfica propia (cuerpos/cámaras, lentes, accesorios y película), organizar combinaciones reutilizables de equipo (**Kits**), llevar la bitácora operativa de **Sesiones Fotográficas** (analógicas y digitales, exposición por exposición) y conducir y registrar procesos de **Revelado Casero** mediante un temporizador interactivo o registro manual.
 - **Prioridad operativa:** La vista principal de entrada son las **Sesiones**; el inventario de equipo, películas, fórmulas y catálogos actúan como soporte maestro.
 - **Actor único en v1.0:** Fotógrafo / coleccionista individual. Sin cuentas, autenticación, roles multiusuario ni telemetría (`NFR-006`).
-- **Persistencia y portabilidad:** 100 % local en el dispositivo (IndexedDB), sin backend ni sincronización en la nube, con exportación e importación manual atómica de respaldos completos en **JSON**.
+- **Persistencia y portabilidad:** 100 % local en archivo **SQLite** (`data/camera_studio.db`) administrado por el servidor local Python, sin nube ni sincronización remota (`EXC-001`), con exportación e importación manual atómica de respaldos completos en **JSON**.
 
 ---
 
 ## 2. Arquitectura, Stack Tecnológico e Infraestructura
 
 ### 2.1 Stack Tecnológico Congelado
-- **Lenguaje:** TypeScript `5.7+` en modo estricto (`strict: true`, `noUncheckedIndexedAccess: true`; prohibido `any` y tipos implícitos).
-- **UI y Build:** React `19` + Vite `6` (`@vitejs/plugin-react`).
-- **Estilos y Ergonomía:** Tailwind CSS `4` (`@tailwindcss/vite`) + `lucide-react`. Diseño responsive sin desbordamiento horizontal desde `360 px` (móvil) hasta `1920 px+` (escritorio `>= 1024 px`), áreas táctiles `>= 44 × 44 px` (`NFR-004`) y contraste WCAG 2.1 nivel AA (`>= 4.5:1` texto normal, `>= 3:1` texto grande/temporizador, `NFR-008`).
-- **PWA / Offline:** `vite-plugin-pwa` (Workbox `generateSW`, `registerType: 'autoUpdate'`) precacheando el `100 %` del App Shell (`0` llamadas de red en operación offline, `NFR-001`).
-- **Persistencia Local:** **IndexedDB nativo** (`camera-studio-db`, versión `1`, `17` objectStores: `appMeta` + `16` colecciones de dominio) encapsulado en `IndexedDbRepository` sin dependencias runtime (prohibido `localStorage` para datos de dominio y abstracciones externas innecesarias).
-- **Estado Reactivo:** `Zustand` `5` con selectores puros e índices derivados en memoria.
-- **Alertas de Cuarto Oscuro (Browser APIs encapsuladas):** **Web Audio API** (`OscillatorNode`, tonos sintetizados `100 %` offline sin archivos MP3), `navigator.vibrate` y **Screen Wake Lock API** (con degradación elegante si no existe soporte).
-- **Pruebas y Verificación:** `Vitest` + `fake-indexeddb` + `@testing-library/react` + `@testing-library/user-event` + `jsdom` (`npx tsc --noEmit`, `npx vitest run` y `npm run verify`).
+- **Lenguaje y Gestor de Entorno:** Python `>= 3.12` (compatible con `3.14`) en modo estricto (`mypy --strict`, `ruff`; prohibido `Any` implícito) administrado con `uv` y `pyproject.toml` (`hatchling`).
+- **Servidor, API REST y Validación:** `FastAPI >= 0.115` + `Uvicorn[standard] >= 0.32` + `Pydantic v2 >= 2.10` (`ConfigDict(extra="forbid")`), exponiendo la API REST bajo `/api/v1/*` y OpenAPI 3.1 (`/docs`).
+- **Persistencia Local:** **SQLite 3** (`sqlite3` stdlib) + **SQLAlchemy 2.0** (`DeclarativeBase`, `Mapped`, `mapped_column`, `24` tablas normalizadas: `app_meta` + `16` tablas de entidad + `7` tablas hijas/asociativas M:N) encapsulado en `SqlAlchemyRepository` con `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, `synchronous = NORMAL`, `busy_timeout = 5000` y transacciones atómicas `BEGIN IMMEDIATE`.
+- **Interfaz Web (Full-Stack SSR) y Ergonomía:** `Jinja2 >= 3.1` + **HTMX 2.x** (vendored localmente en `/static/js/htmx.min.js`) + **Tailwind CSS** compilado localmente (`/static/css/app.css`). Cero dependencias de CDN externas (`0` llamadas a internet, `NFR-001`), diseño responsive sin desbordamiento horizontal desde `360 px` (móvil) hasta `1920 px+` (escritorio `>= 1024 px`), áreas táctiles `>= 44 × 44 px` (`NFR-004`) y contraste WCAG 2.1 nivel AA (`>= 4.5:1` texto normal, `>= 3:1` texto grande/temporizador, `NFR-008`).
+- **Alertas de Cuarto Oscuro (Cliente mínimo en `static/js/timer.js`):** Reloj por marcas temporales (`INV-08`), **Web Audio API** (`OscillatorNode`, tonos sintetizados `100 %` offline sin archivos MP3), `navigator.vibrate`, `visibilitychange` y **Screen Wake Lock API** (con degradación elegante si no existe soporte).
+- **Pruebas y Verificación:** `pytest >= 8.3` + `httpx >= 0.28` (`TestClient`) + `mypy --strict` + `ruff` (`uv run mypy src tests && uv run ruff check src tests && uv run pytest`).
 
-### 2.2 Infraestructura de Despliegue, Seguridad y Rendimiento (Zero-Backend Static PWA)
-- **Modelo de despliegue:** Artefactos estáticos (`npm run build` → `dist/`) servidos exclusivamente sobre **HTTPS** (requisito obligatorio para Service Worker e instalación PWA en escritorio y móvil), sin servidor backend ni funciones serverless (`EXC-001`).
-  - **Opción recomendada:** **Cloudflare Pages (Static Assets)** con despliegue desde Git y archivo `_headers`.
-  - **Alternativas equivalentes:** GitHub Pages, Vercel (Static Export) o autoalojamiento LAN con Caddy/Nginx + HTTPS local.
-- **Cabeceras de seguridad (`NFR-006`, reforzando `EXC-004` y `EXC-006`):**
-  - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self';`
+### 2.2 Infraestructura de Despliegue, Seguridad y Rendimiento (Local-First Python Server)
+- **Modelo de despliegue:** Servidor ASGI local (`uv run uvicorn camera_studio.main:create_app --factory --host 127.0.0.1 --port 8000 --workers 1`) respaldado por el archivo local `data/camera_studio.db` (`CAMERA_STUDIO_DB_PATH`), sin nube, sin backend remoto en internet ni funciones serverless (`EXC-001`).
+  - **Acceso móvil en red doméstica (LAN offline):** Enlazando `--host 0.0.0.0 --port 8000` (opcionalmente detrás de Caddy/Nginx con HTTPS local si se requiere contexto seguro para Screen Wake Lock en móvil), sin conexión a internet (`NFR-001`).
+- **Cabeceras de seguridad (Middleware FastAPI en `main.py`, `NFR-006`, reforzando `EXC-004` y `EXC-006`):**
+  - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none';`
   - `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`
   - `Permissions-Policy: geolocation=(), camera=(), microphone=()`
 - **Estrategia de datos y rendimiento (`NFR-002`, `NFR-005`, `NFR-007`, `NFR-009`):**
-  - **Write-Through Hidratado:** Carga inicial en una única transacción `readonly` multi-store; consultas y filtros en memoria (`p95 <= 150 ms` sobre `1,000` sesiones, `20,000` exposiciones, `500` rollos/placas y `200` artículos de equipo).
-  - **Atomic-Write-First:** Toda mutación valida primero con funciones puras de `src/domain/`, ejecuta la transacción `readwrite` multi-store atómica en IndexedDB (todas las escrituras en el mismo turno del bucle de eventos) y actualiza el store solo tras `tx.oncomplete`.
-  - **Portabilidad temporal:** Todas las fechas/horas persistidas y exportadas usan **ISO 8601 UTC**. Exportación/importación JSON `<= 3,000 ms` en escritorio y `<= 5,000 ms` en móvil moderno.
+  - **Write-Through Inmutable + SQLAlchemy Core Fast-Path:** `SqlAlchemyRepository` hidrata `CameraStudioDataset` (dataclasses `frozen=True` + `tuple`) mediante consultas SQLAlchemy Core y mantiene una caché de lectura *write-through* segura por hilo (`threading.RLock`), garantizando `p95 <= 150 ms` sobre `1,000` sesiones, `20,000` exposiciones, `500` rollos/placas y `200` artículos de equipo.
+  - **Atomic-Write-First:** Toda mutación valida primero con funciones puras de `src/camera_studio/domain/`, ejecuta una transacción SQLite atómica (`BEGIN IMMEDIATE` + `PRAGMA defer_foreign_keys = ON`) y actualiza la caché solo tras `COMMIT` exitoso; ante cualquier error ejecuta `ROLLBACK`.
+  - **Portabilidad temporal:** Todas las fechas/horas persistidas y exportadas usan **ISO 8601 UTC**. Exportación/importación JSON `<= 3,000 ms` en escritorio y `<= 5,000 ms` en móvil moderno (inserción masiva Core en `replace_all_data`).
 
 ### 2.3 Arquitectura Hexagonal (Aislamiento Estricto de Capas)
 | Capa | Ruta | Regla de Dependencia |
 | :--- | :--- | :--- |
-| **Dominio** | `src/domain/` | **100 % TypeScript puro.** Prohibido importar `react`, `react-dom`, `zustand`, capas superiores o usar APIs del navegador (`window`, `document`, `indexedDB`, `localStorage`, `navigator`, `fetch`) o invocar `Date.now()` / `crypto.randomUUID()` directamente (tiempo e IDs siempre inyectados como parámetros puros). |
-| **Infraestructura** | `src/infrastructure/` | Define puertos hexagonales (`ports.ts`: `StorageRepositoryPort`, `ClockPort`, `IdGeneratorPort`, `AudioAlertPort`, `FileTransferPort`, `WakeLockPort`) e implementa adaptadores (`db/schema.ts`, `db/indexedDbRepository.ts`, `browser/browserAdapters.ts`). Solo importa desde `src/domain/`. |
-| **Aplicación** | `src/application/` | Contenedor DI (`appServices.ts`), casos de uso modulares, selectores derivados (`selectors.ts`) y store Zustand (`store.ts`). Orquesta `src/domain/` y puertos de `src/infrastructure/`. Sin JSX ni imports de `src/ui/`. |
-| **Interfaz** | `src/ui/` | Componentes React de presentación y vistas. Solo consumen hooks/selectores/acciones de `src/application/` y tipos de `src/domain/types.ts`; sin lógica de negocio ni acceso directo a IndexedDB. |
+| **Dominio** | `src/camera_studio/domain/` | **100 % Python estándar puro (stdlib).** Prohibido importar `fastapi`, `sqlalchemy`, `pydantic`, `jinja2`, `starlette`, `sqlite3`, capas superiores o invocar `datetime.now()` / `time.time()` / `uuid.uuid4()` directamente (tiempo e IDs siempre inyectados como parámetros puros). |
+| **Infraestructura** | `src/camera_studio/infrastructure/` | Define puertos hexagonales (`ports.py`: `StorageRepositoryPort`, `ClockPort`, `IdGeneratorPort`, `WriteBatch`) e implementa adaptadores (`system_adapters.py`, `db/engine.py`, `db/models.py`, `db/repository.py`). Solo importa desde `domain/` y `config.py`. |
+| **Aplicación** | `src/camera_studio/application/` | Contenedor DI (`services.py`), selectores derivados (`selectors.py`) y casos de uso modulares (`*_use_cases.py`). Orquesta `domain/` y puertos de `infrastructure/ports.py`. Prohibido importar `fastapi`, `pydantic`, `jinja2` o `sqlalchemy`. |
+| **API REST** | `src/camera_studio/api/` | Adaptador primario HTTP bajo `/api/v1/*` (`schemas.py`, `dependencies.py`, `routers/*.py`). Solo invoca casos de uso/selectores de `application/` y tipos/errores de `domain/`. Sin SQL ni lógica de negocio. |
+| **Interfaz SSR** | `src/camera_studio/ui/` | Adaptador primario Web (`template_engine.py`, `routers/*_pages.py`, `templates/*.html`, `static/`). Renderiza vistas Jinja2 + HTMX consumiendo exclusivamente `application/` y `domain/types.py`; sin SQL ni lógica de negocio. |
+
+> **Convención PEP 420 para `/swarm`:** Solo existe `src/camera_studio/__init__.py`; los subpaquetes operan como namespace packages implícitos PEP 420 para garantizar propiedad disjunta de `1`–`2` archivos por `TASK-XX` sin colisiones en `__init__.py`.
 
 ---
 
@@ -95,23 +95,23 @@
 5. **`INV-05` — Selección de Lente por Exposición:**
    - Cada nueva exposición hereda automáticamente el lente por defecto del Kit (o lente integrado) y solo permite sustituirlo por otro lente perteneciente al mismo Kit.
 6. **`INV-06` — Sesiones Digitales:**
-   - Un Kit con cuerpo `Digital` genera una sesión digital: `filmRollId === null` (prohibido vincular película), sin tope de fotogramas y excluida por completo del flujo de revelado.
+   - Un Kit con cuerpo `Digital` genera una sesión digital: `film_roll_id is None` (prohibido vincular película), sin tope de fotogramas y excluida por completo del flujo de revelado.
 7. **`INV-07` — Prohibición Absoluta de Borrado Físico (Solo Archivar / Anular):**
-   - Ninguna entidad maestra ni operativa se borra físicamente (`StorageRepositoryPort` no expone `deleteRecord`).
+   - Ninguna entidad maestra ni operativa se borra físicamente (`StorageRepositoryPort` no expone `delete_record` y ningún router HTTP expone rutas `DELETE`).
    - Catálogos, equipo, kits y sesiones usan estado `Archivado` (ocultos en selectores nuevos, visibles en historiales y reactivables); exposiciones usan `Anulada` sin renumerar; Rollos/Placas usan `Archivado` irreversible.
 8. **`INV-08` — Determinismo y Persistencia del Temporizador de Revelado (`NFR-003`):**
    - Tiempo transcurrido, tiempo restante y ventanas de agitación DEBEN calcularse contra marcas temporales de reloj (*timestamps*) y acumulados de pausa (deriva `<= 1 s` tras suspensiones de hasta `60 min`), nunca por conteo acumulativo de intervalos.
-   - Todo cambio de estado del temporizador (`timerState`) se persiste inmediatamente en IndexedDB para reanudación exacta tras recarga o cierre accidental (`REQ-039`).
+   - Todo cambio de estado del temporizador (`timer_state`) se persiste inmediatamente en SQLite para reanudación exacta tras recarga, cierre accidental o reinicio del servidor (`REQ-039`).
 9. **`INV-09` — Integridad y Atomicidad de Respaldo JSON:**
    - La exportación incluye `schemaVersion`, `exportedAt` (ISO 8601 UTC), `codeSequences` y el `100 %` de los datos locales (incluyendo archivados y anulados).
-   - La importación valida sintaxis, versión, unicidad de IDs/códigos, integridad referencial completa e invariantes críticos antes de escribir; exige confirmación explícita del usuario y reemplaza la base en una única transacción atómica (`replaceAllData`), dejando intactos los datos locales si falla o se cancela.
+   - La importación valida sintaxis, versión, unicidad de IDs/códigos, integridad referencial completa e invariantes críticos antes de escribir; exige confirmación explícita del usuario y reemplaza la base en una única transacción atómica (`replace_all_data`), dejando intactos los datos locales si falla o se cancela.
 
 ---
 
 ## 5. Matriz de Exclusiones MVP (v1.0 — Prohibido Implementar)
 
 Los agentes **NO** deben diseñar ni implementar ninguna de estas capacidades en v1.0:
-- **`EXC-001`:** Sincronización en la nube, backend remoto o cuentas multiusuario.
+- **`EXC-001`:** Sincronización en la nube, backend remoto en internet o cuentas multiusuario (el servidor Python opera estrictamente local-first en `localhost`/LAN).
 - **`EXC-002`:** Control de lotes, stock o agotamiento acumulado por botella de química preparada.
 - **`EXC-003`:** Subida o almacenamiento de imágenes escaneadas, fotos de equipo u hojas de contacto.
 - **`EXC-004`:** Fotómetro integrado por cámara del móvil o cálculo automático de fallo de reciprocidad.
@@ -147,6 +147,6 @@ Esta asignación de modelos es **obligatoria** tanto en ejecución secuencial pa
   - Cambios posteriores sobre specs aprobados pasan obligatoriamente por el Delta Loop (`sdd-change`).
 - **Prohibición de Código Prematuro:** No escribir ni modificar archivos en `src/` durante Fases 1, 2, 3 ni en el turno de análisis de impacto de `sdd-change`.
 - **Inmutabilidad de Identificadores:** Jamás renumerar `REQ-XXX`, `AC-XXX.Y`, `NFR-XXX`, `EXC-XXX` ni `TASK-XX`.
-- **Fidelidad de Contratos, Propiedad Disjunta y Zero Gold-Plating:** En Fase 4, modificar exclusivamente los archivos declarados en `W(TASK-XX)` (en `/swarm`, nunca editar `specs/04-tasks.md` desde un worker), respetando `100 %` las firmas de `specs/03-design.md` e incluyendo JSDoc `@see REQ-XXX (AC-XXX.Y)` en cada clase o función pública.
-- **Verificación Obligatoria:** Toda tarea o integración Fan-In debe cerrar con `0` errores en `npx tsc --noEmit` y `npx vitest run` (`npm run verify`).
-- **Idioma:** Documentación, especificaciones (`specs/`), errores de dominio e interfaz de usuario en **español**. Los identificadores de código TypeScript (tipos, interfaces, funciones y archivos) se escriben en **inglés**, salvo los valores literales de dominio definidos en `specs/03-design.md`.
+- **Fidelidad de Contratos, Propiedad Disjunta y Zero Gold-Plating:** En Fase 4, modificar exclusivamente los archivos declarados en `W(TASK-XX)` (en `/swarm`, nunca editar `specs/04-tasks.md` desde un worker), respetando `100 %` las firmas de `specs/03-design.md` e incluyendo trazabilidad `See: REQ-XXX (AC-XXX.Y)` en los *docstrings* de cada clase o función pública.
+- **Verificación Obligatoria:** Toda tarea o integración Fan-In debe cerrar con `0` errores en `uv run mypy src tests && uv run ruff check src tests && uv run pytest`.
+- **Idioma:** Documentación, especificaciones (`specs/`), errores de dominio e interfaz de usuario en **español**. Los identificadores de código Python (clases, tipos, funciones, variables y archivos) se escriben en **inglés**, salvo los valores literales de dominio definidos en `specs/03-design.md`.

@@ -3,7 +3,7 @@
 - **Proyecto:** Camera Studio
 - **Versión objetivo:** v1.0 (MVP)
 - **Fuentes de verdad:** `GEMINI.md`, `specs/01-discovery.md` (Aprobado)
-- **Estado:** Pendiente de aprobación explícita (Compuerta Humana Fase 2)
+- **Estado:** Aprobado (Alineado al stack Full-Stack Python local-first — FastAPI + SQLite/SQLAlchemy)
 
 ---
 
@@ -525,12 +525,12 @@ Todos los catálogos maestros inician precargados con datos semilla, son editabl
 
 | ID | Categoría | Requisito Verificable |
 | :--- | :--- | :--- |
-| **`NFR-001`** | **Disponibilidad Offline** | Tras la primera carga, el `100 %` de las operaciones de los Módulos 1 a 7 deben funcionar sin conexión a internet (`0` llamadas de red requeridas y `0` errores de funcionalidad en modo offline/PWA). |
+| **`NFR-001`** | **Disponibilidad Offline Local-First** | El servidor local Python (`FastAPI` + `SQLite`) y el `100 %` de las operaciones de los Módulos 1 a 7 deben funcionar sin conexión a internet (`0` llamadas externas a internet ni CDNs; activos estáticos y datos servidos `100 %` en `localhost` o red doméstica LAN). |
 | **`NFR-002`** | **Rendimiento Local** | Las operaciones de consulta, búsqueda, filtrado y registro de exposiciones deben completarse en `≤ 150 ms` (p95) sobre un conjunto de datos de al menos `1,000` sesiones, `20,000` exposiciones, `500` rollos/placas y `200` artículos de equipo. |
 | **`NFR-003`** | **Precisión del Temporizador (`INV-08`)** | El cálculo de tiempo transcurrido y restante del temporizador de revelado debe mantener una deriva `≤ 1,000 ms` (`1 s`) respecto al reloj del sistema incluso después de suspensión de pestaña o bloqueo de pantalla de hasta `60 min`, con refresco visual de al menos cada `250 ms` en pantalla activa. |
 | **`NFR-004`** | **Diseño Responsive y Ergonomía Táctil** | La interfaz debe ser `100 %` operativa sin desbordamiento horizontal (`0 px` de scroll horizontal no deseado) desde `360 px` (móvil vertical) hasta `1920 px+` (escritorio, layout optimizado desde `≥ 1024 px`), garantizando áreas táctiles de al menos `44 × 44 px` en controles principales de toma y temporizador. |
 | **`NFR-005`** | **Atomicidad e Integridad de Datos** | Toda operación compuesta (inicio/cierre de sesión analógica con cambio de estado de rollo, cierre de sesión de revelado con transición masiva de rollos e importación completa JSON) debe garantizar atomicidad (`0` estados parcialmente aplicados ante errores o cierres abruptos). |
-| **`NFR-006`** | **Privacidad y Almacenamiento Local** | El `100 %` de los datos permanece exclusivamente en el dispositivo local del usuario; `0` envío de telemetría, `0` sincronización automática externa y `0` cuentas o autenticación en v1.0. |
+| **`NFR-006`** | **Privacidad y Almacenamiento Local** | El `100 %` de los datos permanece exclusivamente en la base local `SQLite` del equipo/servidor local del usuario; `0` envío de telemetría, `0` sincronización automática externa y `0` cuentas o autenticación en v1.0. |
 | **`NFR-007`** | **Rendimiento de Respaldo JSON** | La exportación y la importación completa (con validación estructural y referencial) de una base de `1,000` sesiones y `20,000` exposiciones debe ejecutarse en `≤ 3,000 ms` en escritorio y `≤ 5,000 ms` en móvil moderno. |
 | **`NFR-008`** | **Idioma y Accesibilidad Visual** | El `100 %` de la interfaz, etiquetas y mensajes de validación debe presentarse en español; la legibilidad debe cumplir contraste mínimo `4.5:1` en texto normal y `3:1` en texto grande e indicadores activos del temporizador (WCAG 2.1 nivel AA). |
 | **`NFR-009`** | **Consistencia Temporal y Portabilidad** | Todas las fechas/horas persistidas y exportadas en JSON deben utilizar formato estándar ISO 8601 (UTC o con desplazamiento explícito) para evitar corrupción temporal al trasladar respaldos entre dispositivos con distinta configuración regional. |
@@ -543,7 +543,7 @@ Ningún agente ni tarea de diseño o implementación en v1.0 debe incorporar las
 
 | ID | Capacidad Excluida en v1.0 | Límite Observado en v1.0 | Versión Sugerida |
 | :--- | :--- | :--- | :--- |
-| **`EXC-001`** | **Sincronización en la nube, backend remoto y cuentas multiusuario** | Uso estrictamente individual, `100 %` offline y portabilidad manual vía JSON (`REQ-042`–`REQ-044`). | v2.0+ |
+| **`EXC-001`** | **Sincronización en la nube, backend remoto en internet y cuentas multiusuario** | Uso estrictamente individual sobre servidor local (`localhost`/LAN) `100 %` offline y portabilidad manual vía JSON (`REQ-042`–`REQ-044`). | v2.0+ |
 | **`EXC-002`** | **Control de lotes, stock o agotamiento acumulado de química preparada** | Las sesiones de revelado registran fórmula, dilución y notas de preparación por tanda sin rastrear capacidad restante por botella. | v2.0 |
 | **`EXC-003`** | **Subida o almacenamiento de imágenes escaneadas, fotos de equipo u hojas de contacto** | No se almacenan archivos de imagen ni binarios multimedia; toda bitácora es estructurada y textual. | v2.0 |
 | **`EXC-004`** | **Fotómetro integrado por cámara del móvil y cálculo automático de fallo de reciprocidad** | Los valores de exposición (ASA, velocidad, apertura, compensación) son ingresados manualmente por el fotógrafo. | v2.0+ |
