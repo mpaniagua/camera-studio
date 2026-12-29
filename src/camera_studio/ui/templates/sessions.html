@@ -1,0 +1,491 @@
+{# See: REQ-018 (AC-018.1), REQ-019, REQ-025..REQ-028 (AC-025.1..AC-028.1), REQ-033 (AC-033.1), INV-04, INV-06, INV-07 #}
+{% from "macros.html" import empty_state, error_banner, status_badge, success_banner %}
+
+{% macro render_start_session_fields() -%}
+  <div id="start-session-fields" class="flex flex-col gap-3">
+    {% if selected_kit is none %}
+      <div class="banner banner-info" role="status">
+        <div class="banner-content">
+          <span class="banner-title">No hay Kits activos</span>
+          <p class="text-sm">Crea un Kit al vuelo más abajo o en la sección <a href="/kits">Kits</a> para iniciar una sesión.</p>
+        </div>
+      </div>
+    {% elif is_digital_kit %}
+      <div class="banner banner-info" role="status">
+        <div class="banner-content">
+          <span class="banner-title">Sesión digital detectada</span>
+          <p class="text-sm">El cuerpo <strong>{{ selected_body_label }}</strong> es digital: no utiliza película, no tiene límite de fotogramas y queda excluido del flujo de revelado.</p>
+        </div>
+      </div>
+    {% else %}
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label form-label-required" for="start-film-roll-id">Rollo o placa en stock</label>
+          <select id="start-film-roll-id" name="film_roll_id" class="form-select" required>
+            {% if eligible_rolls %}
+              <option value="">Selecciona un rollo o placa...</option>
+              {% for roll in eligible_rolls %}
+                {% set stock = stocks_by_id.get(roll.film_stock_id) %}
+                <option
+                  value="{{ roll.id }}"
+                  {% if roll.id == selected_roll_id %}selected{% endif %}
+                >
+                  {{ roll.code }} &middot; {{ stock.name if stock else 'Película' }} (ISO {{ roll.planned_effective_iso }}, {{ roll.modality.value }}{% if roll.holder_label %} &mdash; {{ roll.holder_label }}{% endif %})
+                </option>
+              {% endfor %}
+            {% else %}
+              <option value="">Sin rollos o placas compatibles en stock</option>
+            {% endif %}
+          </select>
+          {% if not eligible_rolls %}
+            <span class="form-hint">Crea un rollo o placa compatible con <strong>{{ selected_body_label }}</strong> en el formulario desplegable de abajo.</span>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label form-label-required" for="start-frame-format-id">Formato de cuadro</label>
+          <select id="start-frame-format-id" name="frame_format_id" class="form-select" required>
+            {% for fmt in compatible_formats %}
+              <option value="{{ fmt.id }}">
+                {{ fmt.name }}{% if fmt.standard_capacity is not none %} (capacidad sugerida: {{ fmt.standard_capacity }}){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+          <span class="form-hint">Solo formatos compatibles con el cuerpo del Kit seleccionado.</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="start-override-exposures">Exposiciones esperadas (opcional)</label>
+        <input
+          id="start-override-exposures"
+          name="override_expected_exposures"
+          type="number"
+          min="1"
+          step="1"
+          class="form-control"
+          placeholder="Dejar vacío para usar la capacidad del rollo o placa"
+          value="{{ form_values.get('override_expected_exposures', '') if form_values is defined else '' }}"
+        >
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro render_session_card(item) -%}
+  {% set s = item.session %}
+  {% set is_live = s.status.value == 'En curso' %}
+  <article class="card card-interactive{% if is_live %} card-elevated{% endif %}{% if s.status.value == 'Archivada' %} row-archived{% endif %}">
+    <div class="card-header">
+      <div class="flex flex-col gap-1" style="min-width: 0;">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="card-title">
+            <a href="/sesiones/{{ s.id }}">{{ s.title }}</a>
+          </h3>
+          {{ status_badge(s.status) }}
+          <span class="badge {% if s.type.value == 'Analógica' %}badge-analog{% else %}badge-digital{% endif %}">
+            {{ s.type.value }}
+          </span>
+          {% if item.roll_code %}
+            <span class="code-tag">{{ item.roll_code }}</span>
+          {% endif %}
+        </div>
+        <p class="card-subtitle">{{ item.kit_name }} &middot; {{ item.body_label }}</p>
+      </div>
+      <div class="text-sm font-mono text-secondary">
+        {% if item.expected_exposures is not none %}
+          {{ item.active_exposures }} / {{ item.expected_exposures }} tomas
+        {% else %}
+          {{ item.active_exposures }} tomas
+        {% endif %}
+        {% if item.annulled_exposures > 0 %}
+          <span class="text-muted">({{ item.annulled_exposures }} anuladas)</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="meta-list">
+      {% if item.frame_format_name %}
+        <span class="meta-item">Formato: {{ item.frame_format_name }}</span>
+      {% endif %}
+      {% if item.roll_modality %}
+        <span class="meta-item">Modalidad: {{ item.roll_modality }}</span>
+      {% endif %}
+      {% if s.location %}
+        <span class="meta-item">Ubicación: {{ s.location }}</span>
+      {% endif %}
+      <span class="meta-item">Inicio: {{ s.started_at | format_iso_date }}</span>
+      {% if s.finished_at %}
+        <span class="meta-item">Fin: {{ s.finished_at | format_iso_date }}</span>
+      {% endif %}
+    </div>
+
+    {% if s.notes %}
+      <p class="text-sm text-secondary mt-2">{{ s.notes }}</p>
+    {% endif %}
+
+    <div class="card-footer">
+      <a class="btn {% if is_live %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" href="/sesiones/{{ s.id }}">
+        {% if is_live %}Registrar exposiciones{% else %}Ver detalle{% endif %}
+      </a>
+
+      <div class="btn-group">
+        {% if s.status.value == 'Finalizada' %}
+          <form method="post" action="/sesiones/{{ s.id }}/archivar">
+            <input type="hidden" name="archived" value="true">
+            <button type="submit" class="btn btn-outline btn-sm">Archivar</button>
+          </form>
+        {% elif s.status.value == 'Archivada' %}
+          <form method="post" action="/sesiones/{{ s.id }}/archivar">
+            <input type="hidden" name="archived" value="false">
+            <button type="submit" class="btn btn-outline btn-sm">Restaurar</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro render_sessions_list() -%}
+  <section id="sessions-list" class="flex flex-col gap-4" aria-live="polite">
+    {% if not session_items %}
+      {{ empty_state(
+        "No hay sesiones que coincidan",
+        "Inicia tu primera sesión fotográfica arriba o ajusta los filtros de búsqueda."
+      ) }}
+    {% else %}
+      {% if in_progress_items %}
+        <div class="flex flex-col gap-3">
+          <h2 class="card-title">Sesiones en curso ({{ in_progress_items | length }})</h2>
+          <div class="item-list">
+            {% for item in in_progress_items %}
+              {{ render_session_card(item) }}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if other_items %}
+        <div class="flex flex-col gap-3">
+          <h2 class="card-title">Historial de sesiones ({{ other_items | length }})</h2>
+          <div class="item-list">
+            {% for item in other_items %}
+              {{ render_session_card(item) }}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+  </section>
+{%- endmacro %}
+
+{% if hx_partial == "start_session_fields" %}
+  {{ render_start_session_fields() }}
+{% elif hx_partial == "sessions_list" %}
+  {{ render_sessions_list() }}
+{% else %}
+  {% extends "base.html" %}
+  {% block title %}Sesiones Fotográficas — Camera Studio{% endblock %}
+
+  {% block page_header %}
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Sesiones Fotográficas</h1>
+        <p class="page-subtitle">Bitácora operativa de sesiones analógicas y digitales. Las sesiones en curso aparecen primero.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-secondary" href="/kits">Gestionar Kits</a>
+        <a class="btn btn-secondary" href="/rollos">Rollos y Placas</a>
+      </div>
+    </div>
+  {% endblock %}
+
+  {% block content %}
+    {% if msg %}
+      {{ success_banner(msg) }}
+    {% endif %}
+    {% if error_message %}
+      {{ error_banner(error_message, error_details) }}
+    {% endif %}
+
+    <section class="card mb-4" aria-labelledby="start-session-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="start-session-heading" class="card-title">Iniciar nueva sesión</h2>
+          <p class="card-subtitle">Selecciona un Kit para adaptar automáticamente los campos analógicos o digitales.</p>
+        </div>
+      </div>
+
+      <form id="start-session-form" class="form" method="post" action="/sesiones">
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label form-label-required" for="start-kit-id">Kit de equipo</label>
+            <select
+              id="start-kit-id"
+              name="kit_id"
+              class="form-select"
+              required
+              hx-get="/sesiones/modal-inicio"
+              hx-target="#start-session-fields"
+              hx-swap="outerHTML"
+              hx-include="[name='selected_roll_id']"
+            >
+              {% if active_kits %}
+                {% for kit in active_kits %}
+                  {% set kit_body = bodies_by_id.get(kit.body_id) %}
+                  <option
+                    value="{{ kit.id }}"
+                    {% if kit.id == selected_kit_id %}selected{% endif %}
+                  >
+                    {{ kit.name }}{% if kit_body %} &middot; {{ kit_body.brand }} {{ kit_body.model }} ({{ kit_body.technology.value }}){% endif %}
+                  </option>
+                {% endfor %}
+              {% else %}
+                <option value="">Sin kits activos</option>
+              {% endif %}
+            </select>
+            <input type="hidden" name="selected_roll_id" value="{{ selected_roll_id }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label form-label-required" for="start-title">Título de la sesión</label>
+            <input
+              id="start-title"
+              name="title"
+              type="text"
+              class="form-control"
+              required
+              placeholder="Ej. Caminata nocturna centro"
+              value="{{ form_values.get('title', '') }}"
+            >
+          </div>
+        </div>
+
+        {{ render_start_session_fields() }}
+
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="start-location">Ubicación (texto libre)</label>
+            <input
+              id="start-location"
+              name="location"
+              type="text"
+              class="form-control"
+              placeholder="Ej. Parque central"
+              value="{{ form_values.get('location', '') }}"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="start-notes">Notas</label>
+            <input
+              id="start-notes"
+              name="notes"
+              type="text"
+              class="form-control"
+              placeholder="Notas opcionales de la sesión"
+              value="{{ form_values.get('notes', '') }}"
+            >
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary">Iniciar sesión</button>
+        </div>
+      </form>
+
+      <div class="grid grid-2 mt-4">
+        <details class="disclosure"{% if open_quick_kit %} open{% endif %}>
+          <summary>Crear Kit al vuelo</summary>
+          <div class="disclosure-body">
+            <form class="form" method="post" action="/sesiones/kit-rapido">
+              <div class="form-group">
+                <label class="form-label form-label-required" for="qk-name">Nombre del Kit</label>
+                <input id="qk-name" name="name" type="text" class="form-control" required placeholder="Ej. Urbano 35mm">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label form-label-required" for="qk-body-id">Cuerpo</label>
+                <select id="qk-body-id" name="body_id" class="form-select" required>
+                  <option value="">Selecciona un cuerpo...</option>
+                  {% for body in active_bodies %}
+                    <option value="{{ body.id }}">
+                      {{ body.brand }} {{ body.model }}{% if body.nickname %} ({{ body.nickname }}){% endif %} &middot; {{ body.technology.value }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="qk-default-lens">Lente por defecto (si el cuerpo es intercambiable)</label>
+                <select id="qk-default-lens" name="default_lens_id" class="form-select">
+                  <option value="">Ninguno / lente fijo integrado</option>
+                  {% for lens in active_lenses %}
+                    <option value="{{ lens.id }}">
+                      {{ lens.brand }} {{ lens.model }} ({% if lens.focal_length_min_mm == lens.focal_length_max_mm %}{{ lens.focal_length_min_mm | int }}mm{% else %}{{ lens.focal_length_min_mm | int }}-{{ lens.focal_length_max_mm | int }}mm{% endif %} f/{{ lens.max_aperture }})
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              {% if active_lenses %}
+                <div class="form-group">
+                  <span class="form-label">Lentes adicionales (opcional)</span>
+                  <div class="checkbox-group">
+                    {% for lens in active_lenses %}
+                      <label class="form-check">
+                        <input class="form-check-input" type="checkbox" name="additional_lens_ids" value="{{ lens.id }}">
+                        <span class="form-check-label">{{ lens.brand }} {{ lens.model }}</span>
+                      </label>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+
+              {% if active_accessories %}
+                <div class="form-group">
+                  <span class="form-label">Accesorios compatibles (opcional)</span>
+                  <div class="checkbox-group">
+                    {% for acc in active_accessories %}
+                      <label class="form-check">
+                        <input class="form-check-input" type="checkbox" name="accessory_ids" value="{{ acc.id }}">
+                        <span class="form-check-label">{{ acc.name }}</span>
+                      </label>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+
+              <div class="form-group">
+                <label class="form-label" for="qk-notes">Notas</label>
+                <input id="qk-notes" name="notes" type="text" class="form-control" placeholder="Opcional">
+              </div>
+
+              <button type="submit" class="btn btn-secondary">Guardar y seleccionar Kit</button>
+            </form>
+          </div>
+        </details>
+
+        <details class="disclosure"{% if open_quick_roll %} open{% endif %}>
+          <summary>Crear Rollo/Placa al vuelo</summary>
+          <div class="disclosure-body">
+            <form class="form" method="post" action="/sesiones/rollo-rapido">
+              <input type="hidden" name="selected_kit_id" value="{{ selected_kit_id }}">
+
+              <div class="form-group">
+                <label class="form-label form-label-required" for="qr-stock-id">Tipo de película</label>
+                <select id="qr-stock-id" name="film_stock_id" class="form-select" required>
+                  <option value="">Selecciona una película...</option>
+                  {% for stock in active_film_stocks %}
+                    <option value="{{ stock.id }}">{{ stock.name }} (ISO {{ stock.nominal_iso }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label form-label-required" for="qr-format-id">Formato</label>
+                <select id="qr-format-id" name="format_id" class="form-select" required>
+                  <option value="">Selecciona un formato...</option>
+                  {% for fmt in analog_formats %}
+                    <option value="{{ fmt.id }}">
+                      {{ fmt.name }} ({{ fmt.category.value }}{% if fmt.standard_capacity is not none %}, cap. {{ fmt.standard_capacity }}{% endif %})
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-grid form-grid-2">
+                <div class="form-group">
+                  <label class="form-label form-label-required" for="qr-expected">Exposiciones esperadas</label>
+                  <input id="qr-expected" name="expected_exposures" type="number" min="1" step="1" class="form-control" value="36" required>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label form-label-required" for="qr-iso">ISO planificado</label>
+                  <input id="qr-iso" name="planned_effective_iso" type="number" min="1" step="1" class="form-control" value="400" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="qr-holder">Etiqueta de chasis / porta-placa (opcional)</label>
+                <input id="qr-holder" name="holder_label" type="text" class="form-control" placeholder="Ej. Chasis A-1">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="qr-notes">Notas</label>
+                <input id="qr-notes" name="notes" type="text" class="form-control" placeholder="Opcional">
+              </div>
+
+              <button type="submit" class="btn btn-secondary">Crear y seleccionar Rollo/Placa</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <form
+      class="filter-bar"
+      method="get"
+      action="/sesiones"
+      hx-get="/sesiones"
+      hx-target="#sessions-list"
+      hx-swap="outerHTML"
+      hx-trigger="submit, change delay:100ms, keyup changed delay:250ms from:#sessions-query"
+    >
+      <div class="form-group">
+        <label class="form-label" for="sessions-query">Buscar</label>
+        <input
+          id="sessions-query"
+          name="query"
+          type="search"
+          class="form-control"
+          placeholder="Título, ubicación o código de rollo..."
+          value="{{ query }}"
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="sessions-type">Tipo</label>
+        <select id="sessions-type" name="session_type" class="form-select">
+          <option value="">Todos</option>
+          {% for tech in body_technologies %}
+            <option value="{{ tech.value }}"{% if session_type == tech.value %} selected{% endif %}>{{ tech.value }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="sessions-status">Estado</label>
+        <select id="sessions-status" name="status" class="form-select">
+          <option value="">Todos</option>
+          {% for st in session_statuses %}
+            <option value="{{ st.value }}"{% if status == st.value %} selected{% endif %}>{{ st.value }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="sessions-kit">Kit</label>
+        <select id="sessions-kit" name="kit_id" class="form-select">
+          <option value="">Todos</option>
+          {% for kit in all_kits %}
+            <option value="{{ kit.id }}"{% if kit_id == kit.id %} selected{% endif %}>{{ kit.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <label class="form-check">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          name="include_archived"
+          value="true"
+          {% if include_archived %}checked{% endif %}
+        >
+        <span class="form-check-label">Mostrar archivadas</span>
+      </label>
+    </form>
+
+    {{ render_sessions_list() }}
+  {% endblock %}
+{% endif %}
