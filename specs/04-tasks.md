@@ -103,7 +103,7 @@
 
 ## Capa 3: Reglas de Dominio Puras (`src/domain/`)
 
-- [ ] **TASK-09 — Reglas puras de Catálogos Maestros**
+- [x] **TASK-09 — Reglas puras de Catálogos Maestros**
   - **Archivos (`2`):** `src/domain/catalogRules.ts`, `src/domain/catalogRules.test.ts`
   - **Descripción:** Implementar validación, creación, edición, unicidad insensible a mayúsculas entre activos, archivo/reactivación y prohibición de borrado físico para los 7 catálogos maestros (Formatos, Monturas, Tipos de Accesorios, Fabricantes, Películas, Procesos y Fórmulas con pasos positivos).
   - **Depende de:** `[TASK-04, TASK-05, TASK-07]`
@@ -127,7 +127,7 @@
   - **Requisitos / Criterios:** `REQ-014`–`REQ-018` (`AC-014.1`, `AC-015.1`, `AC-015.2`, `AC-015.3`, `AC-016.1`, `AC-017.1`, `AC-017.2`, `AC-018.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/kitRules.test.ts`
 
-- [ ] **TASK-12 — Reglas puras de Rollos/Placas y Máquina de Estados (`INV-02`, `INV-03`)**
+- [x] **TASK-12 — Reglas puras de Rollos/Placas y Máquina de Estados (`INV-02`, `INV-03`)**
   - **Archivos (`2`):** `src/domain/filmRollRules.ts`, `src/domain/filmRollRules.test.ts`
   - **Descripción:** Implementar `isValidFilmRollTransition`, `assertValidFilmRollTransition`, `isRollCompatibleWithFrameFormat`, `createFilmRoll` (con asignación de código vía `rollCode.ts` y capacidad forzada `1` para `Placa/Chasis`) y `archiveFilmRoll` (irreversible desde `En Stock` o `Revelado`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-07]`
@@ -179,7 +179,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-020`, `NFR-002`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/infrastructure/db/schema.test.ts`
 
-- [ ] **TASK-18 — Implementación atómica de `IndexedDbRepository`**
+- [x] **TASK-18 — Implementación atómica de `IndexedDbRepository`**
   - **Archivos (`2`):** `src/infrastructure/db/indexedDbRepository.ts`, `src/infrastructure/db/indexedDbRepository.test.ts`
   - **Descripción:** Implementar `IndexedDbRepository implements StorageRepositoryPort` con `ensureSeeded` idempotente, `loadDataset`, `commitBatch` (transacción `readwrite` multi-store atómica) y `replaceAllData` (reemplazo atómico de restauración JSON), validando atomicidad y no duplicación de semillas con `fake-indexeddb`.
   - **Depende de:** `[TASK-05, TASK-06, TASK-16, TASK-17]`
