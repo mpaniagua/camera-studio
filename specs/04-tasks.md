@@ -43,7 +43,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-03 — Tokens visuales WCAG AA, responsive y recurso de ícono PWA**
+- [x] **TASK-03 — Tokens visuales WCAG AA, responsive y recurso de ícono PWA**
   - **Archivos (`2`):** `src/index.css`, `public/icon.svg`
   - **Descripción:** Definir estilos base con Tailwind v4, paleta de alto contraste (WCAG 2.1 AA >= 4.5:1), utilidades de targets táctiles (`>= 44×44 px`), prevención de desbordamiento horizontal en `360px` y el ícono vectorial SVG de Camera Studio para la PWA.
   - **Depende de:** `[TASK-02]`
@@ -63,7 +63,7 @@
   - **Requisitos / Criterios:** `REQ-001`–`REQ-044`, `NFR-009`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-05 — Jerarquía de errores de dominio y pruebas unitarias**
+- [x] **TASK-05 — Jerarquía de errores de dominio y pruebas unitarias**
   - **Archivos (`2`):** `src/domain/errors.ts`, `src/domain/errors.test.ts`
   - **Descripción:** Implementar `DomainError` y todas las subclases congeladas (`ValidationError`, `DuplicateNameError`, `EntityNotFoundError`, `PhysicalDeleteForbiddenError`, `StructuralEditLockedError`, `KitCompatibilityError`, `InvalidStateTransitionError`, `RollAssignmentError`, `ExposureRuleError`, `CrossProcessConfirmationError`, `BackupValidationError`, `StorageTransactionError`) con mensajes en español y pruebas unitarias.
   - **Depende de:** `[TASK-04]`
@@ -71,7 +71,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-010`, `REQ-016`, `REQ-021`, `REQ-036`, `REQ-044`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/errors.test.ts`
 
-- [ ] **TASK-06 — Datos semilla iniciales de catálogos maestros y pruebas**
+- [x] **TASK-06 — Datos semilla iniciales de catálogos maestros y pruebas**
   - **Archivos (`2`):** `src/domain/seedData.ts`, `src/domain/seedData.test.ts`
   - **Descripción:** Implementar `createEmptyDataset()` y `createSeedDataset(nowIso)` con todos los catálogos precargados de `specs/03-design.md §5.1` (Formatos 35mm/120/Gran Formato/Digital, Monturas, Tipos de Accesorios, Fabricantes, Procesos B&N/C-41/E-6/ECN-2, Películas y Fórmulas con pasos y agitación estructurada) y verificar integridad referencial en pruebas.
   - **Depende de:** `[TASK-04]`
@@ -163,7 +163,7 @@
 
 ## Capa 4: Infraestructura — Puertos, IndexedDB y Adaptadores (`src/infrastructure/`)
 
-- [ ] **TASK-16 — Interfaces de puertos hexagonales de infraestructura**
+- [x] **TASK-16 — Interfaces de puertos hexagonales de infraestructura**
   - **Archivos (`1`):** `src/infrastructure/ports.ts`
   - **Descripción:** Declarar `StorageRepositoryPort` (sin operaciones de borrado físico individual), `WriteBatch`, `ClockPort`, `IdGeneratorPort`, `AudioAlertPort`, `FileTransferPort` y `WakeLockPort` exactamente según `specs/03-design.md §6.2`.
   - **Depende de:** `[TASK-04]`
@@ -171,7 +171,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-038`, `REQ-042`, `REQ-043`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit`
 
-- [ ] **TASK-17 — Definición de esquema IndexedDB (`17` objectStores e índices)**
+- [x] **TASK-17 — Definición de esquema IndexedDB (`17` objectStores e índices)**
   - **Archivos (`2`):** `src/infrastructure/db/schema.ts`, `src/infrastructure/db/schema.test.ts`
   - **Descripción:** Definir `DB_NAME`, `DB_VERSION`, `STORE_NAMES`, `ENTITY_STORE_NAMES` y `upgradeCameraStudioDb(db)` creando los `17` objectStores e índices (incluyendo `by_code` unique, `by_session_frame` unique compuesto y `by_compatible_body` `multiEntry`), verificados con `fake-indexeddb`.
   - **Depende de:** `[TASK-04]`
