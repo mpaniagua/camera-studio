@@ -438,7 +438,7 @@
 
 ## Capa 8: Integración Final y Verificación End-to-End
 
-- [ ] **TASK-48 — Ensamblado de la aplicación FastAPI (`main.py`), cabeceras de seguridad y pruebas UI**
+- [x] **TASK-48 — Ensamblado de la aplicación FastAPI (`main.py`), cabeceras de seguridad y pruebas UI**
   - **Archivos (`2`):** `src/camera_studio/main.py`, `tests/ui/test_ui_routes.py`
   - **Descripción:** Implementar `create_app(settings=None)` con `lifespan` (inicialización SQLite + semilla idempotente `REQ-001` y cierre limpio), middleware de cabeceras de seguridad (`CSP`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), montaje de `/static`, registro de los `6` routers REST `/api/v1/*`, los `9` routers SSR y `GET /api/v1/health`. Verificar todas las vistas SSR, cabeceras de seguridad y ausencia total de URLs CDN en HTML mediante `tests/ui/test_ui_routes.py`.
   - **Depende de:** `[TASK-30, TASK-31, TASK-32, TASK-33, TASK-34, TASK-35, TASK-39, TASK-40, TASK-41, TASK-42, TASK-43, TASK-44, TASK-45, TASK-46, TASK-47]`
@@ -446,7 +446,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-025`, `REQ-039`, `NFR-001`, `NFR-006`, `NFR-008`
   - **Verificación:** `uv run mypy src tests && uv run pytest tests/ui/test_ui_routes.py`
 
-- [ ] **TASK-49 — Prueba de integración End-to-End completa (API + UI + SQLite persistente)**
+- [x] **TASK-49 — Prueba de integración End-to-End completa (API + UI + SQLite persistente)**
   - **Archivos (`1`):** `tests/test_e2e_flow.py`
   - **Descripción:** Verificar el ciclo de vida completo sobre un archivo SQLite real con reinicio de aplicación: arranque con precarga semilla idempotente, aterrizaje en `Sesiones` (`/`), alta de equipo/kit/rollo (`35-2026-001`) y placa (`4X5-2026-001`), inicio de sesión analógica y digital, registro/anulación de exposiciones, finalización, tanda de revelado con pausa/reinicio de servidor/recuperación de temporizador (`REQ-039`), cierre de revelado y exportación/restauración JSON completa.
   - **Depende de:** `[TASK-48]`
