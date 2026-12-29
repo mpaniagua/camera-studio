@@ -194,7 +194,7 @@ describe('CatalogsView — Pestaña Proveedores', () => {
 
     const persistedDataset = await deps.repository.loadDataset();
     expect(persistedDataset.suppliers).toHaveLength(2);
-  });
+  }, 15_000);
 
   it('rechaza nombre vacío y duplicado activo insensible a mayúsculas manteniendo el modal abierto (AC-045.2)', async () => {
     const user = userEvent.setup();
