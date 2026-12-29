@@ -1,0 +1,371 @@
+{# See: REQ-014..REQ-018 (AC-014.1..AC-018.1), INV-04, NFR-001, NFR-004, NFR-008 #}
+{% import "macros.html" as ui %}
+
+{% macro render_kit_gear_fields(selected_body, fixed_lens_summary, compatible_lenses, compatible_accessories, selected_default_lens_id) -%}
+  {% if selected_body is none %}
+    <div class="banner banner-info">
+      <div class="banner-content">
+        <p class="text-sm">Selecciona un cuerpo de cámara para mostrar los lentes y accesorios compatibles.</p>
+      </div>
+    </div>
+  {% else %}
+    {% if not selected_body.interchangeable_lens %}
+      <div class="banner banner-info" role="status">
+        <div class="banner-content">
+          <span class="banner-title">Lente integrado — sin lentes externos</span>
+          <p class="text-sm">
+            {% if fixed_lens_summary %}
+              Óptica integrada: <span class="font-bold">{{ fixed_lens_summary }}</span>.
+            {% endif %}
+            Este cuerpo no admite lentes intercambiables; las exposiciones usarán automáticamente el lente integrado.
+          </p>
+        </div>
+      </div>
+    {% else %}
+      <div class="form-group">
+        <label class="form-label form-label-required" for="default_lens_id">Lente por defecto</label>
+        {% if compatible_lenses %}
+          <select class="form-select" id="default_lens_id" name="default_lens_id" required>
+            <option value="">Selecciona un lente compatible…</option>
+            {% for lens in compatible_lenses %}
+              <option value="{{ lens.id }}"{% if lens.id == selected_default_lens_id %} selected{% endif %}>
+                {{ lens.label }}
+              </option>
+            {% endfor %}
+          </select>
+          <span class="form-hint">Se asigna automáticamente al registrar nuevas exposiciones (INV-05).</span>
+        {% else %}
+          <div class="banner banner-warning" role="status">
+            <div class="banner-content">
+              <p class="text-sm">No hay lentes activos compatibles con la montura de este cuerpo. Agrega un lente en la sección de Equipo.</p>
+            </div>
+          </div>
+          <input type="hidden" name="default_lens_id" value="">
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Lentes adicionales compatibles (opcional)</span>
+        {% if compatible_lenses %}
+          <div class="checkbox-group" role="group" aria-label="Lentes adicionales compatibles">
+            {% for lens in compatible_lenses %}
+              <label class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  name="additional_lens_ids"
+                  value="{{ lens.id }}"
+                  {% if lens.is_additional %}checked{% endif %}
+                >
+                <span class="form-check-label">{{ lens.label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <span class="form-hint">No repitas el lente por defecto en esta selección (INV-04).</span>
+        {% else %}
+          <p class="form-hint">Sin lentes adicionales compatibles disponibles.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <span class="form-label">Accesorios compatibles (opcional)</span>
+      {% if compatible_accessories %}
+        <div class="checkbox-group" role="group" aria-label="Accesorios compatibles">
+          {% for acc in compatible_accessories %}
+            <label class="form-check">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                name="accessory_ids"
+                value="{{ acc.id }}"
+                {% if acc.is_selected %}checked{% endif %}
+              >
+              <span class="form-check-label">{{ acc.label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <span class="form-hint">Solo se muestran accesorios que listan explícitamente a este cuerpo como compatible.</span>
+      {% else %}
+        <p class="form-hint">No hay accesorios compatibles registrados para este cuerpo.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro render_kit_list(kits, include_archived, query) -%}
+  {% if kits %}
+    <div class="grid grid-2">
+      {% for kit in kits %}
+        <article class="card{% if kit.status.value == 'Archivado' %} row-archived{% endif %}">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">{{ kit.name }}</h3>
+              <p class="card-subtitle">{{ kit.body_label }}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              {% if kit.body_technology %}
+                <span class="badge {% if kit.body_technology == 'Digital' %}badge-digital{% else %}badge-analog{% endif %}">
+                  {{ kit.body_technology }}
+                </span>
+              {% endif %}
+              {{ ui.status_badge(kit.status) }}
+            </div>
+          </div>
+
+          <div class="card-body">
+            {% if not kit.interchangeable_lens %}
+              <p class="text-sm text-secondary">
+                <span class="font-bold">Óptica:</span>
+                Lente integrado{% if kit.fixed_lens_summary %} ({{ kit.fixed_lens_summary }}){% endif %} — sin lentes externos
+              </p>
+            {% else %}
+              <p class="text-sm text-secondary">
+                <span class="font-bold">Lente por defecto:</span>
+                {{ kit.default_lens_label or "Sin asignar" }}
+              </p>
+              {% if kit.additional_lens_labels %}
+                <div class="text-sm text-secondary">
+                  <span class="font-bold">Lentes adicionales:</span>
+                  <ul class="mt-2">
+                    {% for lens_label in kit.additional_lens_labels %}
+                      <li>{{ lens_label }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endif %}
+            {% endif %}
+
+            {% if kit.accessory_labels %}
+              <div class="text-sm text-secondary">
+                <span class="font-bold">Accesorios:</span>
+                {{ kit.accessory_labels | join(", ") }}
+              </div>
+            {% endif %}
+
+            {% if kit.notes %}
+              <p class="text-sm text-muted">{{ kit.notes }}</p>
+            {% endif %}
+
+            <div class="meta-list">
+              <span class="meta-item">Sesiones: <span class="font-bold">{{ kit.total_sessions }}</span></span>
+              {% if kit.active_sessions > 0 %}
+                <span class="badge badge-in-progress">{{ kit.active_sessions }} en curso</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <div class="btn-group">
+              <a class="btn btn-secondary btn-sm" href="/kits?edit_id={{ kit.id }}#kit-form">Editar</a>
+              <form method="post" action="/kits/{{ kit.id }}/estado">
+                <input type="hidden" name="status" value="{{ kit.toggle_target_status }}">
+                <button
+                  type="submit"
+                  class="btn btn-sm {% if kit.status.value == 'Activo' %}btn-outline{% else %}btn-success{% endif %}"
+                >
+                  {{ kit.toggle_label }}
+                </button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% if query or include_archived %}
+      {{ ui.empty_state(
+        "Sin kits que coincidan con el filtro",
+        "Prueba con otro término de búsqueda o cambia la opción para mostrar archivados."
+      ) }}
+    {% else %}
+      {{ ui.empty_state(
+        "Aún no tienes kits registrados",
+        "Crea un kit combinando un cuerpo de tu inventario con lentes y accesorios compatibles para reutilizarlo en tus sesiones."
+      ) }}
+    {% endif %}
+  {% endif %}
+{%- endmacro %}
+
+{% if hx_partial == "kit_gear_fields" %}
+  {{ render_kit_gear_fields(selected_body, fixed_lens_summary, compatible_lenses, compatible_accessories, selected_default_lens_id) }}
+{% elif hx_partial == "kit_list" %}
+  {{ render_kit_list(kits, include_archived, query) }}
+{% else %}
+{% extends "base.html" %}
+{% block title %}Kits — Camera Studio{% endblock %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Kits</h1>
+      <p class="page-subtitle">Combinaciones validadas de cuerpo, lentes compatibles y accesorios reutilizables.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-secondary" href="/equipo">Gestionar equipo</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% if msg %}
+    {{ ui.success_banner(msg) }}
+  {% endif %}
+
+  {% if error_message %}
+    {{ ui.error_banner(error_message, error_details) }}
+  {% endif %}
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">Kits activos</div>
+      <div class="stat-value">{{ active_kits_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total (incluye archivados)</div>
+      <div class="stat-value">{{ total_kits_count }}</div>
+    </div>
+  </div>
+
+  <section id="kit-form" class="card mb-4" aria-labelledby="kit-form-title">
+    <div class="card-header">
+      <div>
+        <h2 id="kit-form-title" class="card-title">
+          {% if editing_kit is not none %}
+            Editar kit: {{ editing_kit.name }}
+          {% else %}
+            Crear nuevo kit
+          {% endif %}
+        </h2>
+        <p class="card-subtitle">
+          La montura de los lentes y la compatibilidad de accesorios se validan estrictamente (INV-04).
+        </p>
+      </div>
+      {% if editing_kit is not none %}
+        <a class="btn btn-ghost btn-sm" href="/kits">Cancelar edición</a>
+      {% endif %}
+    </div>
+
+    {% if editing_kit is not none and editing_kit_has_sessions %}
+      {{ ui.warning_banner(
+        "Este kit tiene sesiones asociadas: no se puede cambiar el cuerpo ni retirar lentes utilizados en exposiciones activas de sesiones en curso (REQ-017)."
+      ) }}
+    {% endif %}
+
+    <form class="form" method="post" action="{{ form_action }}">
+      {% if editing_kit is not none %}
+        <input type="hidden" name="edit_id" value="{{ editing_kit.id }}">
+      {% endif %}
+
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label form-label-required" for="kit-name">Nombre del kit</label>
+          <input
+            class="form-control"
+            id="kit-name"
+            name="name"
+            type="text"
+            value="{{ form_name }}"
+            placeholder="Ej. Callejera 35mm, Retrato FM2, Estudio Digital"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label form-label-required" for="kit-body-id">Cuerpo / Cámara</label>
+          <select
+            class="form-select"
+            id="kit-body-id"
+            name="body_id"
+            required
+            hx-get="/kits/campos-equipo"
+            hx-target="#kit-gear-fields"
+            hx-swap="innerHTML"
+            hx-trigger="change"
+            {% if editing_kit is not none %}hx-include="[name='edit_id']"{% endif %}
+          >
+            <option value="">Selecciona un cuerpo…</option>
+            {% for body in body_options %}
+              <option value="{{ body.id }}"{% if body.id == selected_body_id %} selected{% endif %}>
+                {{ body.label }}
+              </option>
+            {% endfor %}
+          </select>
+          <span class="htmx-indicator">Actualizando compatibilidad…</span>
+        </div>
+      </div>
+
+      <div id="kit-gear-fields" class="flex flex-col gap-3">
+        {{ render_kit_gear_fields(selected_body, fixed_lens_summary, compatible_lenses, compatible_accessories, selected_default_lens_id) }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="kit-notes">Notas (opcional)</label>
+        <textarea
+          class="form-textarea"
+          id="kit-notes"
+          name="notes"
+          placeholder="Uso recomendado, mochila o configuración habitual…"
+        >{{ form_notes }}</textarea>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" type="submit">
+          {% if editing_kit is not none %}Guardar cambios{% else %}Crear kit{% endif %}
+        </button>
+        {% if editing_kit is not none %}
+          <a class="btn btn-secondary" href="/kits">Nuevo kit</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="kit-list-title">
+    <div class="page-header mb-3">
+      <h2 id="kit-list-title" class="card-title">Kits registrados</h2>
+    </div>
+
+    <form
+      class="filter-bar"
+      method="get"
+      action="/kits"
+      hx-get="/kits"
+      hx-target="#kit-list"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+    >
+      <div class="form-group">
+        <label class="form-label" for="kits-query">Buscar</label>
+        <input
+          class="form-control"
+          id="kits-query"
+          name="query"
+          type="search"
+          value="{{ query }}"
+          placeholder="Nombre, cuerpo, lente, accesorio o notas…"
+        >
+      </div>
+      <div class="form-group">
+        <label class="form-check">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            name="include_archived"
+            value="true"
+            {% if include_archived %}checked{% endif %}
+          >
+          <span class="form-check-label">Mostrar archivados</span>
+        </label>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" type="submit">Filtrar</button>
+        <a class="btn btn-ghost" href="/kits">Limpiar</a>
+      </div>
+    </form>
+
+    <div id="kit-list">
+      {{ render_kit_list(kits, include_archived, query) }}
+    </div>
+  </section>
+{% endblock %}
+{% endif %}
