@@ -10,7 +10,7 @@
 ## 1. Glosario de Dominio
 
 ### 1.1 Entidades de Catálogos Maestros
-Todos los catálogos maestros inician precargados con datos semilla, son editables, extensibles y **solo archivables** (nunca se eliminan físicamente; admiten reactivación/desarchivo).
+Los catálogos maestros de estándares fotográficos inician precargados con datos semilla (mientras que **Proveedores** inicia vacío para registro personal); todos son editables, extensibles y **solo archivables** (nunca se eliminan físicamente; admiten reactivación/desarchivo).
 
 - **Formato de Negativo / Sensor:** Definición de un formato fotográfico que incluye nombre descriptivo, `CategoriaFormato` (`35mm`, `Formato Medio 120`, `Gran Formato` o `Digital`), `prefijoCodigo` para formatos analógicos (ej. `35`, `120`, `4X5`, `5X7`, `8X10`), dimensiones de cuadro o sensor (ej. `24×36 mm`, `6×6 cm`, `4×5"`), `capacidadEstandarExposiciones` (opcional/referencial en rollos; estrictamente `1` en Gran Formato) y estado (`Activo` / `Archivado`).
 - **Formato de Película vs. Formato de Cuadro:**
@@ -23,6 +23,7 @@ Todos los catálogos maestros inician precargados con datos semilla, son editabl
 - **Proceso de Revelado:** Proceso químico estandarizado o personalizado (`B&N`, `C-41`, `E-6`, `ECN-2` y extensibles por el usuario), con nombre, descripción y estado (`Activo` / `Archivado`).
 - **Fórmula de Revelado:** Receta o revelador comercial asociado a `1` Proceso (ej. Kodak D-76, Rodinal, HC-110, XTOL, C-41 estándar, recetas caseras), con descripción de preparación/ingredientes, dilución base, temperatura objetivo (°C), secuencia ordenada de **Pasos Sugeridos** y estado (`Activo` / `Archivado`).
 - **Paso de Fórmula / Paso de Revelado:** Etapa cronometrada dentro de una fórmula o sesión de revelado (ej. Pre-lavado, Revelado, Paro, Fijado, Lavado, Humectante) compuesta por nombre, duración planificada (en segundos), pauta de agitación en texto libre y configuración opcional estructurada de agitación (`agitacionInicialSeg`, `intervaloAgitacionSeg`, `duracionAgitacionSeg`).
+- **Proveedor:** Establecimiento, tienda, laboratorio o taller de soporte fotográfico registrado por el usuario con nombre único (entre registros activos), lista opcional de categorías (`CategoriaProveedor`), información de contacto opcional, dirección/ciudad opcional, sitio web o referencia opcional (texto plano offline), notas opcionales y estado (`Activo` / `Archivado`), sin atributos monetarios (`EXC-005`).
 
 ### 1.2 Entidades de Inventario Propio
 - **Cuerpo / Cámara:** Cámara física de la colección del usuario con marca, modelo, apodo/identificador personal, número de serie opcional, `TipoCamara`, `TecnologiaCuerpo` (`Analógica` o `Digital`), lista de `Formatos` compatibles coherentes con su tecnología, indicador `aceptaLentesIntercambiables` (si es verdadero, exige `1` Montura obligatoria; si es falso, exige especificaciones del lente integrado: distancia focal en mm y apertura máxima), notas y estado (`Activo` / `Archivado`).
@@ -51,6 +52,7 @@ Todos los catálogos maestros inician precargados con datos semilla, son editabl
 | `EstadoExposicion` | `Activa`, `Anulada` |
 | `EstadoSesionRevelado` | `En curso`, `Pausada`, `Completada` |
 | `ModoRegistroRevelado` | `Temporizador`, `Manual` |
+| `CategoriaProveedor` | `Equipo`, `Película`, `Química`, `Laboratorio`, `Servicio / Reparación`, `Otro` |
 
 ### 1.5 Reglas de Cálculo Determinista e Invariantes
 1. **`INV-01` — Código de Rollo/Placa (`{PREFIJO}-{AÑO}-{NNN}`):**
@@ -109,6 +111,8 @@ Todos los catálogos maestros inician precargados con datos semilla, son editabl
   **When** el usuario archiva un registro de cualquier Catálogo Maestro, **the system shall** cambiar su estado a `Archivado`, ocultarlo por defecto en los selectores de creación de nuevas entidades, mantenerlo visible en todos los registros históricos que lo referencian y permitir consultarlo mediante filtro y reactivarlo nuevamente a `Activo`.
 - **`REQ-007` (Excepción) — Prohibición de borrado físico e integridad de Catálogos Maestros:**
   **If** se intenta eliminar físicamente un registro de Catálogo Maestro o crear/editar un Tipo de Película con formato `Digital`, ISO `<= 0` o referencias inexistentes, **then the system shall** rechazar la operación informando el motivo de validación y preservando el estado previo intacto.
+- **`REQ-045` (Ubicuo) — Gestión del Catálogo de Proveedores:**
+  **The system shall** permitir consultar, buscar, filtrar (por estado `Activo`/`Archivado` y categoría), crear, editar, archivar y reactivar registros del catálogo de **Proveedores**, exigiendo un nombre no vacío único (insensible a mayúsculas/minúsculas) entre proveedores activos, aceptando categorías opcionales de `CategoriaProveedor` sin duplicados y campos opcionales de contacto, dirección, sitio web de referencia y notas, prohibiendo su borrado físico (`INV-07`), excluyendo datos financieros (`EXC-005`) e incluyéndolos en la exportación y restauración atómica JSON (`INV-09`).
 
 ---
 
@@ -268,6 +272,22 @@ Todos los catálogos maestros inician precargados con datos semilla, son editabl
   - **Given** cualquier entidad de Catálogo Maestro en estado `Activo` o `Archivado`,
   - **When** se inspeccionan las acciones disponibles o se intenta invocar un borrado físico,
   - **Then** no existe operación de eliminación física y el registro permanece íntegro en el almacenamiento local.
+- **`AC-045.1` *(Happy Path — REQ-045)*:**
+  - **Given** que el usuario se encuentra en la pestaña `Proveedores` dentro del módulo de **Catálogos**,
+  - **When** crea un proveedor `Foto Regis` con categorías `Equipo` y `Película`, contacto `ventas@ejemplo.test`, dirección `CDMX`, sitio web `fotoregis.example` y notas `Entrega local`,
+  - **Then** el proveedor se persiste en IndexedDB en estado `Activo` y aparece en el listado filtrable por texto y categoría.
+- **`AC-045.2` *(Caso Error — REQ-045)*:**
+  - **Given** que existe un proveedor activo llamado `Foto Regis`,
+  - **When** el usuario intenta crear o reactivar otro proveedor llamado `foto regis` o guarda un proveedor con nombre vacío o categoría no permitida,
+  - **Then** el sistema rechaza la operación informando el error de validación y conserva intacto el estado previo.
+- **`AC-045.3` *(Happy Path — REQ-045 / REQ-006 / REQ-007)*:**
+  - **Given** que existe el proveedor activo `Lab Analógico Centro`,
+  - **When** el usuario lo archiva y posteriormente activa el filtro `Archivados` y ejecuta `Reactivar`,
+  - **Then** no existe acción de borrado físico, el proveedor cambia a `Archivado`, luego vuelve a `Activo` y sus datos permanecen íntegros.
+- **`AC-045.4` *(Caso Límite — REQ-045 / REQ-042 / REQ-043)*:**
+  - **Given** que existen proveedores activos y archivados locales, y además un archivo de respaldo previo en `schemaVersion: 1` sin colección `suppliers`,
+  - **When** el usuario exporta un respaldo JSON actual o importa el respaldo `v1` válido tras confirmar,
+  - **Then** la exportación genera `schemaVersion: 2` incluyendo el `100 %` de los proveedores, y la importación del respaldo `v1` se restaura atómicamente normalizando `suppliers: []` sin fallar.
 
 ### Módulo 2: Inventario de Equipo Propio
 

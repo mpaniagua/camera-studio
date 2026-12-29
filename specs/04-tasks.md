@@ -2,11 +2,25 @@
 
 - **Proyecto:** Camera Studio v1.0 (MVP)
 - **Fuentes de verdad:** `GEMINI.md`, `specs/02-requirements.md`, `specs/03-design.md`
-- **Total de tareas:** `39` tareas atómicas (`TASK-01` a `TASK-39`)
+- **Total de tareas:** `40` tareas atómicas (`TASK-01` a `TASK-40`)
 - **Reglas del DAG:**
   - Orden estricto *bottom-up*: Scaffolding → Tipos/Errores/Semilla → Utilidades Puras → Dominio → Infraestructura → Aplicación/Store → Vistas UI → Integración App.
   - Cada `TASK-XX` modifica o crea **estrictamente 1 o 2 archivos** (propiedad disjunta habilitada para `/swarm`).
-  - Leyenda de estado: `[ ]` Pendiente · `[~]` En progreso · `[x]` Completada y verificada.
+  - Leyenda de estado: `[ ]` Pendiente · `[~]` Modificada / requiere re-ejecución · `[x]` Completada y verificada.
+
+---
+
+## Oleadas de Delta — Catálogo de Proveedores (`REQ-045`)
+
+| Oleada | Tareas Disjuntas | Propósito |
+| :--- | :--- | :--- |
+| **Δ-1** | `TASK-04` | Tipos `SupplierCategory`, `Supplier`, `suppliers` y `BACKUP_SCHEMA_VERSION = 2` |
+| **Δ-2** | `TASK-06`, `TASK-09`, `TASK-15`, `TASK-17`, `TASK-26` | Semilla vacía, reglas de dominio, validador JSON v2/v1, esquema IDB v2 y fixture de selectores |
+| **Δ-3** | `TASK-18` | Soporte de `suppliers` en `IndexedDbRepository` y pruebas de upgrade |
+| **Δ-4** | `TASK-21` | `MasterCatalogKey` ampliado, `saveSupplier` y pruebas de casos de uso |
+| **Δ-5** | `TASK-27` | Acción `saveSupplier` en el store Zustand y pruebas |
+| **Δ-6** | `TASK-29`, `TASK-37` | 8.ª pestaña **Proveedores** en `CatalogsView` y conteo en `BackupView` |
+| **Δ-7** | `TASK-39`, `TASK-40` | E2E `App.test.tsx` (`schemaVersion: 2`) y pruebas de componente `CatalogsView.test.tsx` |
 
 ---
 
@@ -55,12 +69,12 @@
 
 ## Capa 1: Tipos Congelados, Jerarquía de Errores y Datos Semilla (`src/domain/`)
 
-- [x] **TASK-04 — Contratos TypeScript congelados del dominio**
+- [~] **TASK-04 — Contratos TypeScript congelados del dominio**
   - **Archivos (`1`):** `src/domain/types.ts`
-  - **Descripción:** Implementar exactamente todas las enumeraciones, entidades, DTOs de snapshot del temporizador, `CameraStudioDataset`, `BackupFile` y `AppMetaRecord` especificados en `specs/03-design.md §3`. Sin imports externos.
+  - **Descripción:** Implementar exactamente todas las enumeraciones, entidades, DTOs de snapshot del temporizador, `CameraStudioDataset`, `BackupFile` y `AppMetaRecord` especificados en `specs/03-design.md §3`. Sin imports externos. **Delta `REQ-045`:** agregar `SupplierCategory`, `Supplier`, `suppliers` en `CameraStudioDataset` y subir `BACKUP_SCHEMA_VERSION = 2`.
   - **Depende de:** `[TASK-01]`
   - **Paralelizable con:** `[TASK-02]`
-  - **Requisitos / Criterios:** `REQ-001`–`REQ-044`, `NFR-009`
+  - **Requisitos / Criterios:** `REQ-001`–`REQ-045`, `NFR-009`
   - **Verificación:** `npx tsc --noEmit`
 
 - [x] **TASK-05 — Jerarquía de errores de dominio y pruebas unitarias**
@@ -71,12 +85,12 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-010`, `REQ-016`, `REQ-021`, `REQ-036`, `REQ-044`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/errors.test.ts`
 
-- [x] **TASK-06 — Datos semilla iniciales de catálogos maestros y pruebas**
+- [~] **TASK-06 — Datos semilla iniciales de catálogos maestros y pruebas**
   - **Archivos (`2`):** `src/domain/seedData.ts`, `src/domain/seedData.test.ts`
-  - **Descripción:** Implementar `createEmptyDataset()` y `createSeedDataset(nowIso)` con todos los catálogos precargados de `specs/03-design.md §5.1` (Formatos 35mm/120/Gran Formato/Digital, Monturas, Tipos de Accesorios, Fabricantes, Procesos B&N/C-41/E-6/ECN-2, Películas y Fórmulas con pasos y agitación estructurada) y verificar integridad referencial en pruebas.
+  - **Descripción:** Implementar `createEmptyDataset()` y `createSeedDataset(nowIso)` con todos los catálogos precargados de `specs/03-design.md §5.1` (Formatos 35mm/120/Gran Formato/Digital, Monturas, Tipos de Accesorios, Fabricantes, Procesos B&N/C-41/E-6/ECN-2, Películas y Fórmulas con pasos y agitación estructurada) y verificar integridad referencial en pruebas. **Delta `REQ-045`:** agregar `suppliers: []` en ambas funciones y actualizar pruebas a `17` colecciones.
   - **Depende de:** `[TASK-04]`
   - **Paralelizable con:** `[TASK-03, TASK-05, TASK-16, TASK-17]`
-  - **Requisitos / Criterios:** `REQ-001` (`AC-001.1`, `AC-001.2`)
+  - **Requisitos / Criterios:** `REQ-001` (`AC-001.1`, `AC-001.2`), `REQ-045`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/seedData.test.ts`
 
 ---
@@ -103,12 +117,12 @@
 
 ## Capa 3: Reglas de Dominio Puras (`src/domain/`)
 
-- [x] **TASK-09 — Reglas puras de Catálogos Maestros**
+- [~] **TASK-09 — Reglas puras de Catálogos Maestros**
   - **Archivos (`2`):** `src/domain/catalogRules.ts`, `src/domain/catalogRules.test.ts`
-  - **Descripción:** Implementar validación, creación, edición, unicidad insensible a mayúsculas entre activos, archivo/reactivación y prohibición de borrado físico para los 7 catálogos maestros (Formatos, Monturas, Tipos de Accesorios, Fabricantes, Películas, Procesos y Fórmulas con pasos positivos).
+  - **Descripción:** Implementar validación, creación, edición, unicidad insensible a mayúsculas entre activos, archivo/reactivación y prohibición de borrado físico para los 8 catálogos maestros (Formatos, Monturas, Tipos de Accesorios, Fabricantes, Películas, Procesos, Fórmulas con pasos positivos y Proveedores). **Delta `REQ-045`:** implementar `SupplierInput`, `createSupplier`, `updateSupplier` y pruebas unitarias (`AC-045.1`, `AC-045.2`, `AC-045.3`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-07]`
   - **Paralelizable con:** `[TASK-12, TASK-18]`
-  - **Requisitos / Criterios:** `REQ-002`–`REQ-007` (`AC-002.1`, `AC-002.2`, `AC-003.1`, `AC-004.1`, `AC-004.2`, `AC-005.1`, `AC-005.2`, `AC-006.1`, `AC-006.2`, `AC-007.1`)
+  - **Requisitos / Criterios:** `REQ-002`–`REQ-007`, `REQ-045` (`AC-002.1`–`AC-007.1`, `AC-045.1`–`AC-045.3`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/catalogRules.test.ts`
 
 - [x] **TASK-10 — Reglas puras de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
@@ -151,12 +165,12 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-036`, `REQ-040`, `REQ-041` (`AC-035.1`, `AC-036.1`, `AC-036.2`, `AC-040.1`, `AC-041.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/devSessionRules.test.ts`
 
-- [x] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
+- [~] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
   - **Archivos (`2`):** `src/domain/backupValidator.ts`, `src/domain/backupValidator.test.ts`
-  - **Descripción:** Implementar `createBackupFile`, `serializeBackupFile` y `parseAndValidateBackupJson` verificando esquema v1, sintaxis, unicidad de IDs/códigos, integridad referencial total e invariantes (`INV-01`, `INV-03`, `INV-04`, `INV-05`, `INV-06`, `NFR-009`).
+  - **Descripción:** Implementar `createBackupFile`, `serializeBackupFile` y `parseAndValidateBackupJson` verificando esquema, sintaxis, unicidad de IDs/códigos, integridad referencial total e invariantes (`INV-01`, `INV-03`, `INV-04`, `INV-05`, `INV-06`, `NFR-009`). **Delta `REQ-045`:** incluir `suppliers` en validación y resumen, validar `schemaVersion: 2` y mantener importación retrocompatible desde `v1` normalizando `suppliers: []` (`AC-045.4`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-11, TASK-12]`
   - **Paralelizable con:** `[TASK-13, TASK-14, TASK-20]`
-  - **Requisitos / Criterios:** `REQ-042`–`REQ-044` (`AC-042.1`, `AC-043.1`, `AC-044.1`), `NFR-007`, `NFR-009`
+  - **Requisitos / Criterios:** `REQ-042`–`REQ-045` (`AC-042.1`, `AC-043.1`, `AC-044.1`, `AC-045.4`), `NFR-007`, `NFR-009`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/backupValidator.test.ts`
 
 ---
@@ -171,20 +185,20 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-038`, `REQ-042`, `REQ-043`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit`
 
-- [x] **TASK-17 — Definición de esquema IndexedDB (`17` objectStores e índices)**
+- [~] **TASK-17 — Definición de esquema IndexedDB (`18` objectStores e índices)**
   - **Archivos (`2`):** `src/infrastructure/db/schema.ts`, `src/infrastructure/db/schema.test.ts`
-  - **Descripción:** Definir `DB_NAME`, `DB_VERSION`, `STORE_NAMES`, `ENTITY_STORE_NAMES` y `upgradeCameraStudioDb(db)` creando los `17` objectStores e índices (incluyendo `by_code` unique, `by_session_frame` unique compuesto y `by_compatible_body` `multiEntry`), verificados con `fake-indexeddb`.
+  - **Descripción:** Definir `DB_NAME`, `DB_VERSION`, `STORE_NAMES`, `ENTITY_STORE_NAMES` y `upgradeCameraStudioDb(db)` creando los objectStores e índices (incluyendo `by_code` unique, `by_session_frame` unique compuesto y `by_compatible_body` `multiEntry`), verificados con `fake-indexeddb`. **Delta `REQ-045`:** subir `DB_VERSION = 2`, agregar store `suppliers` (`keyPath: 'id'`, índice `by_status`) para `18` stores y probar upgrade `v1 → v2`.
   - **Depende de:** `[TASK-04]`
   - **Paralelizable con:** `[TASK-03, TASK-05, TASK-06, TASK-16]`
-  - **Requisitos / Criterios:** `REQ-001`, `REQ-020`, `NFR-002`, `NFR-005`
+  - **Requisitos / Criterios:** `REQ-001`, `REQ-020`, `REQ-045`, `NFR-002`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/infrastructure/db/schema.test.ts`
 
-- [x] **TASK-18 — Implementación atómica de `IndexedDbRepository`**
+- [~] **TASK-18 — Implementación atómica de `IndexedDbRepository`**
   - **Archivos (`2`):** `src/infrastructure/db/indexedDbRepository.ts`, `src/infrastructure/db/indexedDbRepository.test.ts`
-  - **Descripción:** Implementar `IndexedDbRepository implements StorageRepositoryPort` con `ensureSeeded` idempotente, `loadDataset`, `commitBatch` (transacción `readwrite` multi-store atómica) y `replaceAllData` (reemplazo atómico de restauración JSON), validando atomicidad y no duplicación de semillas con `fake-indexeddb`.
+  - **Descripción:** Implementar `IndexedDbRepository implements StorageRepositoryPort` con `ensureSeeded` idempotente, `loadDataset`, `commitBatch` (transacción `readwrite` multi-store atómica) y `replaceAllData` (reemplazo atómico de restauración JSON), validando atomicidad y no duplicación de semillas con `fake-indexeddb`. **Delta `REQ-045`:** incluir `suppliers` en `createMutableEmptyDataset` y pruebas de persistencia/upgrade.
   - **Depende de:** `[TASK-05, TASK-06, TASK-16, TASK-17]`
   - **Paralelizable con:** `[TASK-09, TASK-12]`
-  - **Requisitos / Criterios:** `REQ-001` (`AC-001.1`, `AC-001.2`), `REQ-007` (`AC-007.1`), `REQ-043` (`AC-043.1`), `NFR-005`, `NFR-006`
+  - **Requisitos / Criterios:** `REQ-001` (`AC-001.1`, `AC-001.2`), `REQ-007` (`AC-007.1`), `REQ-043` (`AC-043.1`), `REQ-045`, `NFR-005`, `NFR-006`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/infrastructure/db/indexedDbRepository.test.ts`
 
 - [x] **TASK-19 — Adaptadores de navegador (Clock, UUID, WebAudio, Vibrate, WakeLock, FileTransfer)**
@@ -207,12 +221,12 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-006`
   - **Verificación:** `npx tsc --noEmit`
 
-- [x] **TASK-21 — Casos de uso de Catálogos Maestros**
+- [~] **TASK-21 — Casos de uso de Catálogos Maestros**
   - **Archivos (`2`):** `src/application/catalogUseCases.ts`, `src/application/catalogUseCases.test.ts`
-  - **Descripción:** Orquestar creación, edición y archivo/reactivación de los 7 catálogos maestros validando con `catalogRules.ts` y persistiendo vía `StorageRepositoryPort.commitBatch`.
+  - **Descripción:** Orquestar creación, edición y archivo/reactivación de los 8 catálogos maestros validando con `catalogRules.ts` y persistiendo vía `StorageRepositoryPort.commitBatch`. **Delta `REQ-045`:** incluir `'suppliers'` en `MasterCatalogKey`, implementar `saveSupplier`, dar soporte en `toggleMasterCatalogStatus` y añadir pruebas unitarias.
   - **Depende de:** `[TASK-09, TASK-16, TASK-20]`
   - **Paralelizable con:** `[TASK-22, TASK-23, TASK-24, TASK-25, TASK-26]`
-  - **Requisitos / Criterios:** `REQ-002`–`REQ-007` (`AC-002.1`–`AC-007.1`)
+  - **Requisitos / Criterios:** `REQ-002`–`REQ-007`, `REQ-045` (`AC-002.1`–`AC-007.1`, `AC-045.1`–`AC-045.3`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/catalogUseCases.test.ts`
 
 - [x] **TASK-22 — Casos de uso de Equipo Propio y Kits**
@@ -247,20 +261,20 @@
   - **Requisitos / Criterios:** `REQ-042`–`REQ-044` (`AC-042.1`, `AC-043.1`, `AC-043.2`, `AC-044.1`), `NFR-007`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/backupUseCases.test.ts`
 
-- [x] **TASK-26 — Selectores derivados, búsqueda, filtros e índices en memoria**
+- [~] **TASK-26 — Selectores derivados, búsqueda, filtros e índices en memoria**
   - **Archivos (`2`):** `src/application/selectors.ts`, `src/application/selectors.test.ts`
-  - **Descripción:** Implementar selectores puros para ordenamiento prioritario de sesiones (`En curso` primero), búsqueda/filtrado de sesiones/rollos/equipo, cola de revelado (excluyendo sesiones digitales), detección de revelado activo y conteo de exposiciones activas, validando rendimiento `<= 150 ms` sobre escala objetivo (`NFR-002`).
+  - **Descripción:** Implementar selectores puros para ordenamiento prioritario de sesiones (`En curso` primero), búsqueda/filtrado de sesiones/rollos/equipo, cola de revelado (excluyendo sesiones digitales), detección de revelado activo y conteo de exposiciones activas, validando rendimiento `<= 150 ms` sobre escala objetivo (`NFR-002`). **Delta `REQ-045`:** agregar `suppliers: []` en el fixture manual de `CameraStudioDataset` en `selectors.test.ts`.
   - **Depende de:** `[TASK-04, TASK-08, TASK-12]`
   - **Paralelizable con:** `[TASK-21, TASK-22, TASK-23, TASK-24, TASK-25]`
-  - **Requisitos / Criterios:** `REQ-013`, `REQ-024`, `REQ-025` (`AC-025.1`), `REQ-034` (`AC-034.1`), `REQ-039`, `NFR-002`
+  - **Requisitos / Criterios:** `REQ-013`, `REQ-024`, `REQ-025` (`AC-025.1`), `REQ-034` (`AC-034.1`), `REQ-039`, `REQ-045`, `NFR-002`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/selectors.test.ts`
 
-- [x] **TASK-27 — Store reactivo global (`Zustand`)**
+- [~] **TASK-27 — Store reactivo global (`Zustand`)**
   - **Archivos (`2`):** `src/application/store.ts`, `src/application/store.test.ts`
-  - **Descripción:** Implementar `useCameraStudioStore` hidratando semillas e IndexedDB al inicializar, manteniendo `activeTab = 'sessions'` por defecto, recuperando cualquier sesión de revelado activa y exponiendo todas las acciones tipadas hacia los casos de uso.
+  - **Descripción:** Implementar `useCameraStudioStore` hidratando semillas e IndexedDB al inicializar, manteniendo `activeTab = 'sessions'` por defecto, recuperando cualquier sesión de revelado activa y exponiendo todas las acciones tipadas hacia los casos de uso. **Delta `REQ-045`:** exponer acción `saveSupplier` en `CameraStudioState` y añadir pruebas.
   - **Depende de:** `[TASK-06, TASK-20, TASK-21, TASK-22, TASK-23, TASK-24, TASK-25, TASK-26]`
   - **Paralelizable con:** `[]`
-  - **Requisitos / Criterios:** `REQ-001`, `REQ-025`, `REQ-039`, `NFR-005`
+  - **Requisitos / Criterios:** `REQ-001`, `REQ-025`, `REQ-039`, `REQ-045`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/store.test.ts`
 
 ---
@@ -275,12 +289,12 @@
   - **Requisitos / Criterios:** `REQ-025`, `REQ-039`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
-- [x] **TASK-29 — Vista de Catálogos Maestros y Editor de Fórmulas**
+- [~] **TASK-29 — Vista de Catálogos Maestros y Editor de Fórmulas**
   - **Archivos (`2`):** `src/ui/views/FormulaEditorModal.tsx`, `src/ui/views/CatalogsView.tsx`
-  - **Descripción:** Implementar gestión con pestañas de los 7 catálogos maestros (búsqueda, filtro Activo/Archivado, creación, edición, archivo/reactivación sin borrado físico) y editor interactivo de pasos y pautas estructuradas de agitación para Fórmulas de Revelado.
+  - **Descripción:** Implementar gestión con pestañas de los 8 catálogos maestros (búsqueda, filtro Activo/Archivado, creación, edición, archivo/reactivación sin borrado físico) y editor interactivo de pasos y pautas estructuradas de agitación para Fórmulas de Revelado. **Delta `REQ-045`:** agregar 8.ª pestaña **Proveedores** en `CatalogsView.tsx` con búsqueda, filtro de estado/categoría, modal de alta/edición, archivo y reactivación.
   - **Depende de:** `[TASK-27, TASK-28]`
   - **Paralelizable con:** `[TASK-30, TASK-31, TASK-32, TASK-33, TASK-34, TASK-35, TASK-36, TASK-37]`
-  - **Requisitos / Criterios:** `REQ-001`–`REQ-007` (`AC-002.1`–`AC-007.1`), `NFR-004`, `NFR-008`
+  - **Requisitos / Criterios:** `REQ-001`–`REQ-007`, `REQ-045` (`AC-002.1`–`AC-007.1`, `AC-045.1`–`AC-045.3`), `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit`
 
 - [x] **TASK-30 — Vista de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
@@ -339,13 +353,21 @@
   - **Requisitos / Criterios:** `REQ-037`–`REQ-039`, `REQ-041` (`AC-037.1`, `AC-037.2`, `AC-038.1`, `AC-039.1`, `AC-041.1`), `NFR-003`, `NFR-004`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/ui/views/DevTimerView.test.tsx`
 
-- [x] **TASK-37 — Vista de Respaldo y Restauración JSON y prueba de componente**
+- [~] **TASK-37 — Vista de Respaldo y Restauración JSON y prueba de componente**
   - **Archivos (`2`):** `src/ui/views/BackupView.tsx`, `src/ui/views/BackupView.test.tsx`
-  - **Descripción:** Implementar pantalla de exportación `.json` e importación con pre-validación visual (listado detallado de errores si falla; resumen cuantitativo de entidades + diálogo de confirmación explícita si es válido, preservando los datos si se cancela).
+  - **Descripción:** Implementar pantalla de exportación `.json` e importación con pre-validación visual (listado detallado de errores si falla; resumen cuantitativo de entidades + diálogo de confirmación explícita si es válido, preservando los datos si se cancela). **Delta `REQ-045`:** agregar `suppliers` (`Proveedores`) en los conteos locales y resumen de respaldo.
   - **Depende de:** `[TASK-27, TASK-28]`
   - **Paralelizable con:** `[TASK-29, TASK-30, TASK-31, TASK-32, TASK-33, TASK-34, TASK-35, TASK-36]`
-  - **Requisitos / Criterios:** `REQ-042`–`REQ-044` (`AC-042.1`, `AC-043.1`, `AC-043.2`, `AC-044.1`), `NFR-008`
+  - **Requisitos / Criterios:** `REQ-042`–`REQ-045` (`AC-042.1`, `AC-043.1`, `AC-043.2`, `AC-044.1`, `AC-045.4`), `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/ui/views/BackupView.test.tsx`
+
+- [ ] **TASK-40 — Pruebas de componente del Catálogo de Proveedores en `CatalogsView`**
+  - **Archivos (`1`):** `src/ui/views/CatalogsView.test.tsx`
+  - **Descripción:** Implementar pruebas de componente para la pestaña **Proveedores** en `CatalogsView` cubriendo alta/edición/filtrado, validación de nombre duplicado/vacío y ciclo de archivado/reactivación sin borrado físico.
+  - **Depende de:** `[TASK-29]`
+  - **Paralelizable con:** `[TASK-39]`
+  - **Requisitos / Criterios:** `REQ-045` (`AC-045.1`, `AC-045.2`, `AC-045.3`), `NFR-004`, `NFR-008`
+  - **Verificación:** `npx tsc --noEmit && npx vitest run src/ui/views/CatalogsView.test.tsx`
 
 ---
 
@@ -359,10 +381,10 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-025`, `REQ-039`, `NFR-001`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npm run build`
 
-- [x] **TASK-39 — Prueba de integración end-to-end del flujo principal offline**
+- [~] **TASK-39 — Prueba de integración end-to-end del flujo principal offline**
   - **Archivos (`1`):** `src/App.test.tsx`
-  - **Descripción:** Verificar flujo completo sobre `fake-indexeddb`: arranque con precarga semilla idempotente, aterrizaje en `Sesiones`, creación de equipo/kit/rollo (`35-2026-001`), inicio de sesión analógica, registro de exposición, cierre de sesión, revelado y exportación/restauración JSON.
+  - **Descripción:** Verificar flujo completo sobre `fake-indexeddb`: arranque con precarga semilla idempotente, aterrizaje en `Sesiones`, creación de equipo/kit/rollo (`35-2026-001`), inicio de sesión analógica, registro de exposición, cierre de sesión, revelado y exportación/restauración JSON. **Delta `REQ-045`:** incluir `suppliers` en validación de dataset, actualizar expectativa `schemaVersion: 2` y recorrer el alta de un proveedor.
   - **Depende de:** `[TASK-38]`
-  - **Paralelizable con:** `[]`
-  - **Requisitos / Criterios:** `REQ-001`, `REQ-014`, `REQ-020`, `REQ-025`, `REQ-026`, `REQ-029`, `REQ-032`, `REQ-041`, `REQ-042`, `REQ-043`
+  - **Paralelizable con:** `[TASK-40]`
+  - **Requisitos / Criterios:** `REQ-001`, `REQ-014`, `REQ-020`, `REQ-025`, `REQ-026`, `REQ-029`, `REQ-032`, `REQ-041`, `REQ-042`, `REQ-043`, `REQ-045`
   - **Verificación:** `npm run verify`

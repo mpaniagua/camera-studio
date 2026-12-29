@@ -145,6 +145,14 @@ export type DevStepStatus = 'Pendiente' | 'En curso' | 'Completado' | 'Saltado';
 
 export type DevRecordMode = 'Temporizador' | 'Manual';
 
+export type SupplierCategory =
+  | 'Equipo'
+  | 'Película'
+  | 'Química'
+  | 'Laboratorio'
+  | 'Servicio / Reparación'
+  | 'Otro';
+
 // ============================================================================
 // Módulo 1: Catálogos Maestros
 // ============================================================================
@@ -243,6 +251,20 @@ export interface DevFormula {
   readonly targetTempC: number;
   /** Al menos 1 paso obligatorio */
   readonly steps: readonly FormulaStep[];
+  readonly status: RecordStatus;
+  readonly createdAt: IsoTimestamp;
+  readonly updatedAt: IsoTimestamp;
+}
+
+export interface Supplier {
+  readonly id: EntityId;
+  readonly name: string;
+  /** Lista opcional (0 o más, sin duplicados) de categorías del proveedor */
+  readonly categories: readonly SupplierCategory[];
+  readonly contactInfo: string;
+  readonly address: string;
+  readonly website: string;
+  readonly notes: string;
   readonly status: RecordStatus;
   readonly createdAt: IsoTimestamp;
   readonly updatedAt: IsoTimestamp;
@@ -477,7 +499,7 @@ export interface TimerSnapshot {
 // Módulo 7: Dataset Completo y Respaldo JSON (INV-09)
 // ============================================================================
 
-export const BACKUP_SCHEMA_VERSION = 1 as const;
+export const BACKUP_SCHEMA_VERSION = 2 as const;
 
 export interface CameraStudioDataset {
   readonly negativeFormats: readonly NegativeFormat[];
@@ -487,6 +509,7 @@ export interface CameraStudioDataset {
   readonly filmStocks: readonly FilmStock[];
   readonly devProcesses: readonly DevProcess[];
   readonly devFormulas: readonly DevFormula[];
+  readonly suppliers: readonly Supplier[];
   readonly cameraBodies: readonly CameraBody[];
   readonly lenses: readonly Lens[];
   readonly accessories: readonly Accessory[];
@@ -639,6 +662,7 @@ export class StorageTransactionError extends DomainError {
     - **Procesos:** `B&N`, `C-41`, `E-6`, `ECN-2`.
     - **Tipos de Película:** Kodak Tri-X 400, Kodak Portra 400, Kodak Gold 200, Kodak Ektar 100, Ilford HP5 Plus 400, Ilford FP4 Plus 125, Ilford Delta 100, Ilford Delta 400, Fomapan 100 Classic, Fomapan 400 Action, Fujifilm Provia 100F, Fujifilm Velvia 50, CineStill 800T.
     - **Fórmulas Base:** Kodak D-76 (1+1, 20 °C, 5 pasos con agitación estructurada), Rodinal (1+50, 20 °C), Kodak HC-110 (Dilución B, 20 °C), Kodak XTOL (Stock, 20 °C), C-41 Estándar (38 °C).
+    - **Proveedores:** Inicia vacío (`suppliers: []`) tanto en `createEmptyDataset()` como en `createSeedDataset(nowIso)` por tratarse de proveedores personales del usuario.
 
 ### 5.2 Generador de Códigos de Rollo/Placa (`src/domain/rollCode.ts`) — `INV-01`, `REQ-002`, `REQ-020`
 ```typescript
@@ -696,7 +720,7 @@ export function skipDevTimerStep(
 ): DevSession;
 ```
 
-### 5.4 Reglas de Catálogos Maestros (`src/domain/catalogRules.ts`) — `REQ-002`–`REQ-007`
+### 5.4 Reglas de Catálogos Maestros (`src/domain/catalogRules.ts`) — `REQ-002`–`REQ-007`, `REQ-045`
 ```typescript
 export interface NegativeFormatInput {
   readonly name: string;
@@ -789,6 +813,29 @@ export function updateDevFormula(
   ctx: { readonly existingFormulas: readonly DevFormula[]; readonly processes: readonly DevProcess[] },
   nowIso: IsoTimestamp,
 ): DevFormula;
+
+export interface SupplierInput {
+  readonly name: string;
+  readonly categories: readonly SupplierCategory[];
+  readonly contactInfo: string;
+  readonly address: string;
+  readonly website: string;
+  readonly notes: string;
+}
+
+export function createSupplier(
+  id: EntityId,
+  input: SupplierInput,
+  existing: readonly Supplier[],
+  nowIso: IsoTimestamp,
+): Supplier;
+
+export function updateSupplier(
+  current: Supplier,
+  input: SupplierInput,
+  existing: readonly Supplier[],
+  nowIso: IsoTimestamp,
+): Supplier;
 
 export function setMasterRecordStatus<T extends { readonly status: RecordStatus; readonly updatedAt: IsoTimestamp }>(
   record: T,
@@ -1134,7 +1181,7 @@ export function serializeBackupFile(backup: BackupFile): string;
 export function parseAndValidateBackupJson(rawJson: string): BackupValidationResult;
 ```
 **Validaciones obligatorias ejecutadas por `parseAndValidateBackupJson`:**
-1. Sintaxis JSON válida y estructura raíz (`appName === 'Camera Studio'`, `schemaVersion === 1`, `exportedAt` ISO 8601 válido, presencia de las 16 colecciones como arreglos).
+1. Sintaxis JSON válida y estructura raíz (`appName === 'Camera Studio'`, `schemaVersion` en `{1, 2}`, `exportedAt` ISO 8601 válido; en `v2` presencia obligatoria de las 17 colecciones como arreglos; en `v1` retrocompatible se normaliza `suppliers: []` si no está presente).
 2. Unicidad de `id` en cada colección, unicidad de `code` en `filmRolls`, unicidad de `key` en `codeSequences`, unicidad de `(sessionId, frameNumber)` en `exposures`.
 3. Integridad referencial completa en todas las claves foráneas (`manufacturerId`, `recommendedProcessId`, `processId`, `mountId`, `compatibleFormatIds`, `accessoryTypeId`, `compatibleBodyIds`, `bodyId`, `defaultLensId`, `additionalLensIds`, `accessoryIds`, `filmStockId`, `formatId`, `kitId`, `filmRollId`, `frameFormatId`, `sessionId`, `lensId`, `formulaId`, `filmRollIds`).
 4. Invariantes de dominio críticos: `INV-01` (consecutivos >= máximo código existente por `(prefix, year)`), `INV-03` (placas con `expectedExposures === 1` y máximo `1` exposición `Activa`), `INV-04` (Kits con montura exacta y accesorios compatibles), `INV-05` (lentes de exposición pertenecientes al Kit), `INV-06` (sesiones digitales sin `filmRollId`).
@@ -1146,8 +1193,8 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
 ### 6.1 Esquema IndexedDB (`src/infrastructure/db/schema.ts`)
 
 - **Base de datos:** `DB_NAME = 'camera-studio-db'`
-- **Versión:** `DB_VERSION = 1`
-- **Object Stores (`17` stores):**
+- **Versión:** `DB_VERSION = 2`
+- **Object Stores (`18` stores):**
 
 | `objectStore` | `keyPath` | Índices | Notas |
 | :--- | :--- | :--- | :--- |
@@ -1159,6 +1206,7 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
 | `filmStocks` | `id` | `by_status` (`status`), `by_manufacturer` (`manufacturerId`), `by_process` (`recommendedProcessId`) | Catálogo Películas |
 | `devProcesses` | `id` | `by_status` (`status`) | Catálogo Procesos |
 | `devFormulas` | `id` | `by_status` (`status`), `by_process` (`processId`) | Catálogo Fórmulas |
+| `suppliers` | `id` | `by_status` (`status`) | Catálogo Proveedores (`REQ-045`) |
 | `cameraBodies` | `id` | `by_status` (`status`), `by_technology` (`technology`), `by_mount` (`mountId`) | Inventario Cuerpos |
 | `lenses` | `id` | `by_status` (`status`), `by_mount` (`mountId`) | Inventario Lentes |
 | `accessories` | `id` | `by_status` (`status`), `by_type` (`accessoryTypeId`), `by_compatible_body` (`compatibleBodyIds`, `{ multiEntry: true }`) | Inventario Accesorios |
@@ -1242,7 +1290,7 @@ export function createBrowserDependencies(): AppDependencies;
 ### 7.2 Casos de Uso Modulares
 Cada archivo exporta funciones puras-orquestadoras que reciben `(dataset: CameraStudioDataset, deps: AppDependencies, ...)`, validan mediante `src/domain/`, persisten atómicamente con `deps.repository.commitBatch(...)` y retornan las entidades actualizadas para actualizar el store:
 
-- **`src/application/catalogUseCases.ts`:** `saveNegativeFormat`, `saveLensMount`, `saveAccessoryType`, `saveFilmManufacturer`, `saveFilmStock`, `saveDevProcess`, `saveDevFormula`, `toggleMasterCatalogStatus`.
+- **`src/application/catalogUseCases.ts`:** `saveNegativeFormat`, `saveLensMount`, `saveAccessoryType`, `saveFilmManufacturer`, `saveFilmStock`, `saveDevProcess`, `saveDevFormula`, `saveSupplier`, `toggleMasterCatalogStatus` (con `MasterCatalogKey` ampliado con `'suppliers'`).
 - **`src/application/gearUseCases.ts`:** `saveCameraBody`, `saveLens`, `saveAccessory`, `saveKit`, `toggleGearOrKitStatus`.
 - **`src/application/sessionUseCases.ts`:** `createFilmRollUseCase`, `archiveFilmRollUseCase`, `startPhotoSessionUseCase`, `finishPhotoSessionUseCase`, `archivePhotoSessionUseCase`, `addExposureUseCase`, `updateExposureUseCase`, `annulExposureUseCase`.
 - **`src/application/devSessionUseCases.ts`:** `createDevSessionUseCase`, `startDevSessionTimerUseCase`, `pauseDevSessionTimerUseCase`, `resumeDevSessionTimerUseCase`, `advanceDevSessionStepUseCase`, `skipDevSessionStepUseCase`, `completeDevSessionUseCase`.
@@ -1314,7 +1362,7 @@ export const useCameraStudioStore: UseBoundStore<StoreApi<CameraStudioState>>;
 | :--- | :--- | :--- |
 | `src/domain/types.ts`, `errors.ts`, `seedData.ts` | `REQ-001`, `REQ-007` | `INV-07`, `NFR-008`, `NFR-009` |
 | `src/domain/rollCode.ts` | `REQ-002`, `REQ-020` | `INV-01` |
-| `src/domain/catalogRules.ts` | `REQ-002`–`REQ-007` | `INV-07` |
+| `src/domain/catalogRules.ts` | `REQ-002`–`REQ-007`, `REQ-045` | `INV-07` |
 | `src/domain/gearRules.ts` | `REQ-008`–`REQ-013` | `INV-07` |
 | `src/domain/kitRules.ts` | `REQ-014`–`REQ-018` | `INV-04`, `INV-07` |
 | `src/domain/filmRollRules.ts` | `REQ-019`–`REQ-024` | `INV-01`, `INV-02`, `INV-03`, `INV-07` |
@@ -1324,5 +1372,5 @@ export const useCameraStudioStore: UseBoundStore<StoreApi<CameraStudioState>>;
 | `src/domain/backupValidator.ts` | `REQ-042`–`REQ-044` | `INV-09`, `NFR-007`, `NFR-009` |
 | `src/infrastructure/db/*` | `REQ-001`, `REQ-043`, `REQ-044` | `INV-07`, `INV-09`, `NFR-001`, `NFR-005`, `NFR-006` |
 | `src/infrastructure/browser/*` | `REQ-038`, `REQ-042`, `REQ-043` | `INV-08`, `NFR-001`, `NFR-003` |
-| `src/application/*` | `REQ-001`–`REQ-044` | `NFR-002`, `NFR-005` |
-| `src/ui/*` + `vite.config.ts` (PWA) | `REQ-001`–`REQ-044` | `NFR-001`, `NFR-004`, `NFR-006`, `NFR-008` |
+| `src/application/*` | `REQ-001`–`REQ-045` | `NFR-002`, `NFR-005` |
+| `src/ui/*` + `vite.config.ts` (PWA) | `REQ-001`–`REQ-045` | `NFR-001`, `NFR-004`, `NFR-006`, `NFR-008` |

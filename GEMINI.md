@@ -22,7 +22,7 @@
 - **UI y Build:** React `19` + Vite `6` (`@vitejs/plugin-react`).
 - **Estilos y Ergonomía:** Tailwind CSS `4` (`@tailwindcss/vite`) + `lucide-react`. Diseño responsive sin desbordamiento horizontal desde `360 px` (móvil) hasta `1920 px+` (escritorio `>= 1024 px`), áreas táctiles `>= 44 × 44 px` (`NFR-004`) y contraste WCAG 2.1 nivel AA (`>= 4.5:1` texto normal, `>= 3:1` texto grande/temporizador, `NFR-008`).
 - **PWA / Offline:** `vite-plugin-pwa` (Workbox `generateSW`, `registerType: 'autoUpdate'`) precacheando el `100 %` del App Shell (`0` llamadas de red en operación offline, `NFR-001`).
-- **Persistencia Local:** **IndexedDB nativo** (`camera-studio-db`, versión `1`, `17` objectStores: `appMeta` + `16` colecciones de dominio) encapsulado en `IndexedDbRepository` sin dependencias runtime (prohibido `localStorage` para datos de dominio y abstracciones externas innecesarias).
+- **Persistencia Local:** **IndexedDB nativo** (`camera-studio-db`, versión `2`, `18` objectStores: `appMeta` + `17` colecciones de dominio) encapsulado en `IndexedDbRepository` sin dependencias runtime (prohibido `localStorage` para datos de dominio y abstracciones externas innecesarias).
 - **Estado Reactivo:** `Zustand` `5` con selectores puros e índices derivados en memoria.
 - **Alertas de Cuarto Oscuro (Browser APIs encapsuladas):** **Web Audio API** (`OscillatorNode`, tonos sintetizados `100 %` offline sin archivos MP3), `navigator.vibrate` y **Screen Wake Lock API** (con degradación elegante si no existe soporte).
 - **Pruebas y Verificación:** `Vitest` + `fake-indexeddb` + `@testing-library/react` + `@testing-library/user-event` + `jsdom` (`npx tsc --noEmit`, `npx vitest run` y `npm run verify`).
@@ -52,7 +52,7 @@
 
 ## 3. Taxonomía del Dominio
 
-1. **7 Catálogos Maestros Precargados (semilla idempotente en primer arranque, editables, extensibles, solo archivables y reactivables):**
+1. **8 Catálogos Maestros (7 precargados con semilla idempotente en primer arranque + Proveedores extensible; todos editables, solo archivables y reactivables):**
    - **Formatos de Negativo / Sensor** (`35mm`, `Formato Medio 120`, `Gran Formato`, `Digital`; en rollos se distingue categoría de película vs. formato de cuadro del cuerpo)
    - **Monturas de Lente**
    - **Tipos de Accesorios**
@@ -60,6 +60,7 @@
    - **Tipos de Película** (solo categorías analógicas, ISO nominal entero positivo y Proceso recomendado)
    - **Procesos de Revelado** (`B&N`, `C-41`, `E-6`, `ECN-2` y personalizados)
    - **Fórmulas de Revelado** (asociadas a `1` Proceso, con `>= 1` paso sugerido y pauta de agitación textual y/o estructurada opcional)
+   - **Proveedores** (tiendas de equipo/película/química, laboratorios o talleres de reparación con nombre único activo, categorías opcionales, contacto, dirección, sitio web de referencia y notas; sin campos monetarios por `EXC-005`)
 2. **Inventario de Equipo Propio:**
    - **Cuerpos / Cámaras** (`Analógica` o `Digital`; formatos compatibles coherentes con su tecnología; lente intercambiable con Montura obligatoria o lente fijo con focal y apertura máxima)
    - **Lentes** (Montura obligatoria, distancia focal fija o rango zoom `focalMin <= focalMax`, apertura, enfoque `MF`/`AF`)
