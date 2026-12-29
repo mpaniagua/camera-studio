@@ -30,6 +30,7 @@ interface TimerTransitionRef {
   readonly activeStepIndex: number;
   readonly isAgitating: boolean;
   readonly isStepOvertime: boolean;
+  readonly isRunning: boolean;
 }
 
 /**
@@ -160,12 +161,16 @@ export function DevTimerView({ devSessionId }: DevTimerViewProps) {
       previous.devSessionId === devSession.id &&
       previous.activeStepIndex === snapshot.activeStepIndex;
 
-    if (isSameStep && previous !== null) {
+    if (previous !== null && isSameStep) {
       if (!previous.isStepOvertime && snapshot.isStepOvertime) {
         deps.audioAlert.playStepComplete();
         deps.audioAlert.vibrate([300, 150, 300]);
       } else if (snapshot.isRunning) {
-        if (!previous.isAgitating && snapshot.agitation.isAgitating) {
+        if (
+          snapshot.agitation.isAgitating &&
+          !snapshot.isStepOvertime &&
+          (!previous.isAgitating || !previous.isRunning)
+        ) {
           deps.audioAlert.playAgitationStart();
           deps.audioAlert.vibrate([200, 100, 200]);
         } else if (
@@ -177,6 +182,15 @@ export function DevTimerView({ devSessionId }: DevTimerViewProps) {
           deps.audioAlert.vibrate(150);
         }
       }
+    } else if (
+      previous !== null &&
+      !isSameStep &&
+      snapshot.isRunning &&
+      snapshot.agitation.isAgitating &&
+      !snapshot.isStepOvertime
+    ) {
+      deps.audioAlert.playAgitationStart();
+      deps.audioAlert.vibrate([200, 100, 200]);
     }
 
     prevTransitionRef.current = {
@@ -184,6 +198,7 @@ export function DevTimerView({ devSessionId }: DevTimerViewProps) {
       activeStepIndex: snapshot.activeStepIndex,
       isAgitating: snapshot.agitation.isAgitating,
       isStepOvertime: snapshot.isStepOvertime,
+      isRunning: snapshot.isRunning,
     };
   }, [deps, devSession, isValidActiveTimer, snapshot]);
 

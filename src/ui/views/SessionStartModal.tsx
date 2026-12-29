@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Camera, Film, Info, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { selectEligibleRollsForBody } from '../../application/selectors';
 import { useCameraStudioStore } from '../../application/store';
@@ -252,11 +252,19 @@ export function SessionStartModal({
   );
   const isInlinePlate = selectedInlineFormat?.category === 'Gran Formato';
 
-  // Reset al abrir modal
+  const wasOpenRef = useRef(false);
+
+  // Reset al abrir modal (solo en transición cerrado -> abierto)
   useEffect(() => {
     if (!open) {
+      wasOpenRef.current = false;
       return;
     }
+    if (wasOpenRef.current) {
+      return;
+    }
+    wasOpenRef.current = true;
+
     setTitle('');
     setLocation('');
     setNotes('');

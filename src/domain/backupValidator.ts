@@ -330,11 +330,17 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
   }
 
   for (const body of dataset.cameraBodies) {
-    for (const formatId of body.compatibleFormatIds) {
-      if (!negativeFormatIds.has(formatId)) {
-        errors.push(
-          `El cuerpo "${body.id}" referencia un formato compatible inexistente ("${formatId}").`,
-        );
+    if (!Array.isArray(body.compatibleFormatIds)) {
+      errors.push(
+        `El cuerpo "${body.id}" tiene un campo "compatibleFormatIds" inválido (se esperaba un arreglo).`,
+      );
+    } else {
+      for (const formatId of body.compatibleFormatIds) {
+        if (!negativeFormatIds.has(formatId)) {
+          errors.push(
+            `El cuerpo "${body.id}" referencia un formato compatible inexistente ("${formatId}").`,
+          );
+        }
       }
     }
     if (body.mountId !== null && !lensMountIds.has(body.mountId)) {
@@ -358,6 +364,12 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
         `El accesorio "${accessory.id}" referencia un tipo de accesorio inexistente ("${accessory.accessoryTypeId}").`,
       );
     }
+    if (!Array.isArray(accessory.compatibleBodyIds)) {
+      errors.push(
+        `El accesorio "${accessory.id}" tiene un campo "compatibleBodyIds" inválido (se esperaba un arreglo).`,
+      );
+      continue;
+    }
     for (const bodyId of accessory.compatibleBodyIds) {
       if (!bodyMap.has(bodyId)) {
         errors.push(
@@ -378,18 +390,30 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
         `El kit "${kit.id}" referencia un lente por defecto inexistente ("${kit.defaultLensId}").`,
       );
     }
-    for (const lensId of kit.additionalLensIds) {
-      if (!lensIds.has(lensId)) {
-        errors.push(
-          `El kit "${kit.id}" referencia un lente adicional inexistente ("${lensId}").`,
-        );
+    if (!Array.isArray(kit.additionalLensIds)) {
+      errors.push(
+        `El kit "${kit.id}" tiene un campo "additionalLensIds" inválido (se esperaba un arreglo).`,
+      );
+    } else {
+      for (const lensId of kit.additionalLensIds) {
+        if (!lensIds.has(lensId)) {
+          errors.push(
+            `El kit "${kit.id}" referencia un lente adicional inexistente ("${lensId}").`,
+          );
+        }
       }
     }
-    for (const accessoryId of kit.accessoryIds) {
-      if (!accessoryIds.has(accessoryId)) {
-        errors.push(
-          `El kit "${kit.id}" referencia un accesorio inexistente ("${accessoryId}").`,
-        );
+    if (!Array.isArray(kit.accessoryIds)) {
+      errors.push(
+        `El kit "${kit.id}" tiene un campo "accessoryIds" inválido (se esperaba un arreglo).`,
+      );
+    } else {
+      for (const accessoryId of kit.accessoryIds) {
+        if (!accessoryIds.has(accessoryId)) {
+          errors.push(
+            `El kit "${kit.id}" referencia un accesorio inexistente ("${accessoryId}").`,
+          );
+        }
       }
     }
   }
@@ -467,6 +491,12 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
         `La sesión de revelado "${devSession.id}" referencia una fórmula inexistente ("${devSession.formulaId}").`,
       );
     }
+    if (!Array.isArray(devSession.filmRollIds)) {
+      errors.push(
+        `La sesión de revelado "${devSession.id}" tiene un campo "filmRollIds" inválido (se esperaba un arreglo).`,
+      );
+      continue;
+    }
     for (const rollId of devSession.filmRollIds) {
       if (!rollMap.has(rollId)) {
         errors.push(
@@ -485,6 +515,10 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
       errors.push(
         `El rollo/placa "${roll.code}" tiene un estado no válido: "${String(roll.status)}".`,
       );
+    }
+
+    if (typeof roll.code !== 'string') {
+      continue;
     }
 
     const match = ROLL_CODE_PATTERN.exec(roll.code);
@@ -588,6 +622,16 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
 
   // INV-04: Validación estructural estricta de Kits (permitiendo entidades archivadas)
   for (const kit of dataset.kits) {
+    if (
+      typeof kit.name !== 'string' ||
+      !Array.isArray(kit.additionalLensIds) ||
+      !Array.isArray(kit.accessoryIds)
+    ) {
+      errors.push(
+        `Kit "${kit.id}" inválido (INV-04): estructura de campos incompleta o incorrecta.`,
+      );
+      continue;
+    }
     try {
       validateKitComposition(
         {

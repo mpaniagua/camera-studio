@@ -260,6 +260,8 @@ describe('DevTimerView', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Pausar' })).toBeTruthy();
     });
+    expect(fixture.audioSpy.playAgitationStart).toHaveBeenCalledTimes(1);
+    expect(fixture.audioSpy.vibrate).toHaveBeenCalledWith([200, 100, 200]);
 
     fixture.clockHandle.advanceBy(35_000);
     await act(async () => {
@@ -271,6 +273,16 @@ describe('DevTimerView', () => {
     });
     expect(fixture.audioSpy.playAgitationEnd).toHaveBeenCalledTimes(1);
     expect(fixture.audioSpy.vibrate).toHaveBeenCalledWith(150);
+
+    fixture.clockHandle.advanceBy(25_000);
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('agitation-banner').textContent).toContain('Agitar ahora');
+    });
+    expect(fixture.audioSpy.playAgitationStart).toHaveBeenCalledTimes(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Silenciar' }));
     expect(fixture.audioSpy.setMuted).toHaveBeenCalledWith(true);
