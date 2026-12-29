@@ -85,7 +85,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-010`, `REQ-016`, `REQ-021`, `REQ-036`, `REQ-044`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/errors.test.ts`
 
-- [~] **TASK-06 — Datos semilla iniciales de catálogos maestros y pruebas**
+- [x] **TASK-06 — Datos semilla iniciales de catálogos maestros y pruebas**
   - **Archivos (`2`):** `src/domain/seedData.ts`, `src/domain/seedData.test.ts`
   - **Descripción:** Implementar `createEmptyDataset()` y `createSeedDataset(nowIso)` con todos los catálogos precargados de `specs/03-design.md §5.1` (Formatos 35mm/120/Gran Formato/Digital, Monturas, Tipos de Accesorios, Fabricantes, Procesos B&N/C-41/E-6/ECN-2, Películas y Fórmulas con pasos y agitación estructurada) y verificar integridad referencial en pruebas. **Delta `REQ-045`:** agregar `suppliers: []` en ambas funciones y actualizar pruebas a `17` colecciones.
   - **Depende de:** `[TASK-04]`
@@ -117,7 +117,7 @@
 
 ## Capa 3: Reglas de Dominio Puras (`src/domain/`)
 
-- [~] **TASK-09 — Reglas puras de Catálogos Maestros**
+- [x] **TASK-09 — Reglas puras de Catálogos Maestros**
   - **Archivos (`2`):** `src/domain/catalogRules.ts`, `src/domain/catalogRules.test.ts`
   - **Descripción:** Implementar validación, creación, edición, unicidad insensible a mayúsculas entre activos, archivo/reactivación y prohibición de borrado físico para los 8 catálogos maestros (Formatos, Monturas, Tipos de Accesorios, Fabricantes, Películas, Procesos, Fórmulas con pasos positivos y Proveedores). **Delta `REQ-045`:** implementar `SupplierInput`, `createSupplier`, `updateSupplier` y pruebas unitarias (`AC-045.1`, `AC-045.2`, `AC-045.3`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-07]`
@@ -165,7 +165,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-036`, `REQ-040`, `REQ-041` (`AC-035.1`, `AC-036.1`, `AC-036.2`, `AC-040.1`, `AC-041.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/devSessionRules.test.ts`
 
-- [~] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
+- [x] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
   - **Archivos (`2`):** `src/domain/backupValidator.ts`, `src/domain/backupValidator.test.ts`
   - **Descripción:** Implementar `createBackupFile`, `serializeBackupFile` y `parseAndValidateBackupJson` verificando esquema, sintaxis, unicidad de IDs/códigos, integridad referencial total e invariantes (`INV-01`, `INV-03`, `INV-04`, `INV-05`, `INV-06`, `NFR-009`). **Delta `REQ-045`:** incluir `suppliers` en validación y resumen, validar `schemaVersion: 2` y mantener importación retrocompatible desde `v1` normalizando `suppliers: []` (`AC-045.4`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-11, TASK-12]`
@@ -185,7 +185,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-038`, `REQ-042`, `REQ-043`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit`
 
-- [~] **TASK-17 — Definición de esquema IndexedDB (`18` objectStores e índices)**
+- [x] **TASK-17 — Definición de esquema IndexedDB (`18` objectStores e índices)**
   - **Archivos (`2`):** `src/infrastructure/db/schema.ts`, `src/infrastructure/db/schema.test.ts`
   - **Descripción:** Definir `DB_NAME`, `DB_VERSION`, `STORE_NAMES`, `ENTITY_STORE_NAMES` y `upgradeCameraStudioDb(db)` creando los objectStores e índices (incluyendo `by_code` unique, `by_session_frame` unique compuesto y `by_compatible_body` `multiEntry`), verificados con `fake-indexeddb`. **Delta `REQ-045`:** subir `DB_VERSION = 2`, agregar store `suppliers` (`keyPath: 'id'`, índice `by_status`) para `18` stores y probar upgrade `v1 → v2`.
   - **Depende de:** `[TASK-04]`
@@ -261,7 +261,7 @@
   - **Requisitos / Criterios:** `REQ-042`–`REQ-044` (`AC-042.1`, `AC-043.1`, `AC-043.2`, `AC-044.1`), `NFR-007`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/application/backupUseCases.test.ts`
 
-- [~] **TASK-26 — Selectores derivados, búsqueda, filtros e índices en memoria**
+- [x] **TASK-26 — Selectores derivados, búsqueda, filtros e índices en memoria**
   - **Archivos (`2`):** `src/application/selectors.ts`, `src/application/selectors.test.ts`
   - **Descripción:** Implementar selectores puros para ordenamiento prioritario de sesiones (`En curso` primero), búsqueda/filtrado de sesiones/rollos/equipo, cola de revelado (excluyendo sesiones digitales), detección de revelado activo y conteo de exposiciones activas, validando rendimiento `<= 150 ms` sobre escala objetivo (`NFR-002`). **Delta `REQ-045`:** agregar `suppliers: []` en el fixture manual de `CameraStudioDataset` en `selectors.test.ts`.
   - **Depende de:** `[TASK-04, TASK-08, TASK-12]`
