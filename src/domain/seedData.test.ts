@@ -14,6 +14,7 @@ const ALL_DATASET_KEYS: readonly DatasetEntityKey[] = [
   'filmStocks',
   'devProcesses',
   'devFormulas',
+  'suppliers',
   'cameraBodies',
   'lenses',
   'accessories',
@@ -47,16 +48,18 @@ const OPERATIONAL_KEYS: readonly DatasetEntityKey[] = [
   'devSessions',
 ];
 
-describe('seedData (REQ-001)', () => {
-  it('createEmptyDataset devuelve las 16 colecciones como arreglos vacíos', () => {
+describe('seedData (REQ-001, REQ-045)', () => {
+  it('createEmptyDataset devuelve las 17 colecciones como arreglos vacíos', () => {
     const empty = createEmptyDataset();
+    expect(ALL_DATASET_KEYS).toHaveLength(17);
     expect(Object.keys(empty).sort()).toEqual([...ALL_DATASET_KEYS].sort());
     for (const key of ALL_DATASET_KEYS) {
       expect(empty[key]).toEqual([]);
     }
+    expect(empty.suppliers).toEqual([]);
   });
 
-  it('createSeedDataset genera exactamente los conteos esperados de catálogos maestros', () => {
+  it('createSeedDataset genera exactamente los conteos esperados de catálogos maestros e inicia suppliers vacío', () => {
     const seed = createSeedDataset(NOW_ISO);
     expect(seed.negativeFormats).toHaveLength(16);
     expect(seed.lensMounts).toHaveLength(12);
@@ -65,6 +68,7 @@ describe('seedData (REQ-001)', () => {
     expect(seed.devProcesses).toHaveLength(4);
     expect(seed.filmStocks).toHaveLength(13);
     expect(seed.devFormulas).toHaveLength(5);
+    expect(seed.suppliers).toEqual([]);
   });
 
   it('todas las colecciones operativas inician vacías', () => {

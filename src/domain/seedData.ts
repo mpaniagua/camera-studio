@@ -13,8 +13,8 @@ import type {
 } from './types';
 
 /**
- * Crea un dataset vacío con las 16 colecciones de dominio inicializadas como arreglos vacíos.
- * @see REQ-001 (AC-001.1, AC-001.2)
+ * Crea un dataset vacío con las 17 colecciones de dominio inicializadas como arreglos vacíos.
+ * @see REQ-001 (AC-001.1, AC-001.2), REQ-045
  */
 export function createEmptyDataset(): CameraStudioDataset {
   return {
@@ -25,6 +25,7 @@ export function createEmptyDataset(): CameraStudioDataset {
     filmStocks: [],
     devProcesses: [],
     devFormulas: [],
+    suppliers: [],
     cameraBodies: [],
     lenses: [],
     accessories: [],
@@ -38,10 +39,10 @@ export function createEmptyDataset(): CameraStudioDataset {
 }
 
 /**
- * Genera el conjunto inicial de datos semilla idempotente para los 7 catálogos maestros.
- * Todas las colecciones operativas se inicializan vacías y todos los registros maestros
- * utilizan IDs deterministas `seed-*` en estado `'Activo'`.
- * @see REQ-001 (AC-001.1, AC-001.2)
+ * Genera el conjunto inicial de datos semilla idempotente para los 7 catálogos maestros precargados.
+ * El catálogo de proveedores (`suppliers`) y todas las colecciones operativas se inicializan vacíos,
+ * y todos los registros maestros precargados utilizan IDs deterministas `seed-*` en estado `'Activo'`.
+ * @see REQ-001 (AC-001.1, AC-001.2), REQ-045
  */
 export function createSeedDataset(nowIso: IsoTimestamp): CameraStudioDataset {
   const negativeFormats: readonly NegativeFormat[] = [
@@ -986,6 +987,7 @@ export function createSeedDataset(nowIso: IsoTimestamp): CameraStudioDataset {
     filmStocks,
     devProcesses,
     devFormulas,
+    suppliers: [],
     cameraBodies: [],
     lenses: [],
     accessories: [],
