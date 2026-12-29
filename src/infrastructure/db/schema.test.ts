@@ -63,6 +63,10 @@ const EXPECTED_SCHEMA: Readonly<Record<(typeof STORE_NAMES)[number], ExpectedSto
       { name: 'by_process', keyPath: 'processId', unique: false, multiEntry: false },
     ],
   },
+  suppliers: {
+    keyPath: 'id',
+    indexes: [{ name: 'by_status', keyPath: 'status', unique: false, multiEntry: false }],
+  },
   cameraBodies: {
     keyPath: 'id',
     indexes: [
@@ -174,22 +178,23 @@ function awaitTx(tx: IDBTransaction): Promise<void> {
 }
 
 describe('IndexedDB schema (schema.ts)', () => {
-  it('exports frozen database name, version, and 17 store names', () => {
+  it('exports frozen database name, version, and 18 store names', () => {
     expect(DB_NAME).toBe('camera-studio-db');
-    expect(DB_VERSION).toBe(1);
-    expect(ENTITY_STORE_NAMES).toHaveLength(16);
-    expect(STORE_NAMES).toHaveLength(17);
+    expect(DB_VERSION).toBe(2);
+    expect(ENTITY_STORE_NAMES).toHaveLength(17);
+    expect(STORE_NAMES).toHaveLength(18);
     expect(STORE_NAMES[0]).toBe('appMeta');
+    expect(ENTITY_STORE_NAMES).toContain('suppliers');
   });
 
-  it('creates all 17 objectStores with exact keyPaths and indexes', async () => {
+  it('creates all 18 objectStores with exact keyPaths and indexes', async () => {
     const factory = new IDBFactory();
     const db = await openDb(factory);
 
     try {
       expect(db.name).toBe(DB_NAME);
       expect(db.version).toBe(DB_VERSION);
-      expect(db.objectStoreNames.length).toBe(17);
+      expect(db.objectStoreNames.length).toBe(18);
 
       const tx = db.transaction([...STORE_NAMES], 'readonly');
 
@@ -333,12 +338,75 @@ describe('IndexedDB schema (schema.ts)', () => {
     });
 
     try {
-      expect(db2.objectStoreNames.length).toBe(17);
+      expect(db2.objectStoreNames.length).toBe(18);
       for (const storeName of STORE_NAMES) {
         expect(db2.objectStoreNames.contains(storeName)).toBe(true);
       }
     } finally {
       db2.close();
+    }
+  });
+
+  it('upgrades from v1 to v2 creating suppliers store with by_status index while preserving existing stores and data', async () => {
+    const factory = new IDBFactory();
+    const v1StoreNames = STORE_NAMES.filter((name) => name !== 'suppliers');
+
+    const dbV1 = await openDb(factory, 1, (db) => {
+      for (const storeName of v1StoreNames) {
+        const expected = EXPECTED_SCHEMA[storeName];
+        const store = db.createObjectStore(storeName, { keyPath: expected.keyPath });
+        for (const index of expected.indexes) {
+          store.createIndex(index.name, [...(Array.isArray(index.keyPath) ? index.keyPath : [])].length > 0 ? [...(index.keyPath as readonly string[])] : (index.keyPath as string), {
+            unique: index.unique,
+            multiEntry: index.multiEntry,
+          });
+        }
+      }
+    });
+
+    try {
+      expect(dbV1.version).toBe(1);
+      expect(dbV1.objectStoreNames.length).toBe(17);
+      expect(dbV1.objectStoreNames.contains('suppliers')).toBe(false);
+
+      const txWrite = dbV1.transaction(['appMeta', 'lensMounts'], 'readwrite');
+      txWrite.objectStore('appMeta').put({ key: 'seedInitialized', value: true });
+      txWrite.objectStore('lensMounts').put({ id: 'mount-f', name: 'Nikon F', status: 'Activo' });
+      await awaitTx(txWrite);
+    } finally {
+      dbV1.close();
+    }
+
+    const dbV2 = await openDb(factory, DB_VERSION, upgradeCameraStudioDb);
+
+    try {
+      expect(dbV2.version).toBe(2);
+      expect(dbV2.objectStoreNames.length).toBe(18);
+
+      for (const storeName of STORE_NAMES) {
+        expect(dbV2.objectStoreNames.contains(storeName)).toBe(true);
+      }
+
+      const txRead = dbV2.transaction(['appMeta', 'lensMounts', 'suppliers'], 'readonly');
+      const suppliersStore = txRead.objectStore('suppliers');
+      expect(suppliersStore.keyPath).toBe('id');
+      expect(suppliersStore.indexNames.length).toBe(1);
+      expect(suppliersStore.indexNames.contains('by_status')).toBe(true);
+
+      const byStatus = suppliersStore.index('by_status');
+      expect(byStatus.keyPath).toBe('status');
+      expect(byStatus.unique).toBe(false);
+      expect(byStatus.multiEntry).toBe(false);
+
+      const meta = await requestToPromise(txRead.objectStore('appMeta').get('seedInitialized'));
+      const mount = await requestToPromise(txRead.objectStore('lensMounts').get('mount-f'));
+
+      expect(meta).toEqual({ key: 'seedInitialized', value: true });
+      expect(mount).toEqual({ id: 'mount-f', name: 'Nikon F', status: 'Activo' });
+
+      await awaitTx(txRead);
+    } finally {
+      dbV2.close();
     }
   });
 });
