@@ -83,7 +83,7 @@
 
 ## Capa 2: Utilidades Puras y Motores de Cálculo (`src/domain/`)
 
-- [ ] **TASK-07 — Generador determinista de códigos de Rollo/Placa (`INV-01`)**
+- [x] **TASK-07 — Generador determinista de códigos de Rollo/Placa (`INV-01`)**
   - **Archivos (`2`):** `src/domain/rollCode.ts`, `src/domain/rollCode.test.ts`
   - **Descripción:** Implementar `normalizeCodePrefix`, `buildSequenceKey`, `formatRollCode` y `allocateNextRollCode`, garantizando relleno a >= 3 dígitos (`001`…`999`, `1000`), secuencias independientes por `(PREFIJO, AÑO)` y no reutilización.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -91,7 +91,7 @@
   - **Requisitos / Criterios:** `REQ-002` (`AC-002.2`), `REQ-020` (`AC-019.1`, `AC-019.2`, `AC-020.1`, `AC-020.2`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/rollCode.test.ts`
 
-- [ ] **TASK-08 — Motor determinista del temporizador de revelado y agitación (`INV-08`)**
+- [x] **TASK-08 — Motor determinista del temporizador de revelado y agitación (`INV-08`)**
   - **Archivos (`2`):** `src/domain/timerEngine.ts`, `src/domain/timerEngine.test.ts`
   - **Descripción:** Implementar `computeAgitationStatus`, `computeTimerSnapshot`, `startDevTimer`, `pauseDevTimer`, `resumeDevTimer`, `advanceDevTimerStep` y `skipDevTimerStep` basados estrictamente en marcas temporales (`nowMs`) y acumulados, probando suspensión de 60 min y pausas múltiples con deriva `0 ms`.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -111,7 +111,7 @@
   - **Requisitos / Criterios:** `REQ-002`–`REQ-007` (`AC-002.1`, `AC-002.2`, `AC-003.1`, `AC-004.1`, `AC-004.2`, `AC-005.1`, `AC-005.2`, `AC-006.1`, `AC-006.2`, `AC-007.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/catalogRules.test.ts`
 
-- [ ] **TASK-10 — Reglas puras de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
+- [x] **TASK-10 — Reglas puras de Inventario de Equipo Propio (Cuerpos, Lentes, Accesorios)**
   - **Archivos (`2`):** `src/domain/gearRules.ts`, `src/domain/gearRules.test.ts`
   - **Descripción:** Implementar creación/edición de `CameraBody`, `Lens` y `Accessory`, coherencia tecnología-formato, condicional lente intercambiable vs. fijo, bloqueos estructurales cuando están referenciados en Kits/Sesiones/Exposiciones (`REQ-010`) y compatibilidad M:N explícita de accesorios.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -119,7 +119,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-013` (`AC-008.1`, `AC-008.2`, `AC-009.1`, `AC-009.2`, `AC-010.1`, `AC-010.2`, `AC-010.3`, `AC-011.1`, `AC-011.2`, `AC-012.1`, `AC-013.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/gearRules.test.ts`
 
-- [ ] **TASK-11 — Reglas puras de Gestión y Validación Estricta de Kits (`INV-04`)**
+- [x] **TASK-11 — Reglas puras de Gestión y Validación Estricta de Kits (`INV-04`)**
   - **Archivos (`2`):** `src/domain/kitRules.ts`, `src/domain/kitRules.test.ts`
   - **Descripción:** Implementar `getKitLensIds`, `validateKitComposition`, `createKit` y `updateKit` haciendo cumplir coincidencia exacta de montura, prohibición de lentes externos en cuerpos de lente fijo, compatibilidad explícita de accesorios y protección contra cambio de cuerpo o retiro de lentes en uso en sesiones `En curso`.
   - **Depende de:** `[TASK-04, TASK-05]`
@@ -187,7 +187,7 @@
   - **Requisitos / Criterios:** `REQ-001` (`AC-001.1`, `AC-001.2`), `REQ-007` (`AC-007.1`), `REQ-043` (`AC-043.1`), `NFR-005`, `NFR-006`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/infrastructure/db/indexedDbRepository.test.ts`
 
-- [ ] **TASK-19 — Adaptadores de navegador (Clock, UUID, WebAudio, Vibrate, WakeLock, FileTransfer)**
+- [x] **TASK-19 — Adaptadores de navegador (Clock, UUID, WebAudio, Vibrate, WakeLock, FileTransfer)**
   - **Archivos (`2`):** `src/infrastructure/browser/browserAdapters.ts`, `src/infrastructure/browser/browserAdapters.test.ts`
   - **Descripción:** Implementar `SystemClock`, `CryptoIdGenerator`, `WebAudioAlertAdapter` (tonos offline con Web Audio API + `navigator.vibrate` + mute instantáneo), `BrowserFileTransferAdapter` (descarga y lectura `.json`) y `BrowserWakeLockAdapter` con degradación segura cuando las APIs no existen.
   - **Depende de:** `[TASK-16]`
