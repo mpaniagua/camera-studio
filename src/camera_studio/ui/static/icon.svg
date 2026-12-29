@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Camera Studio">
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#0f1115"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#262b36" stroke-width="1.5"/>
+  <path d="M22 18l3.2-5h13.6l3.2 5H50a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4h8z" fill="#181c24" stroke="#f3f4f6" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="14" y="23" width="6" height="3.5" rx="1.2" fill="#f59e0b"/>
+  <circle cx="48" cy="24.75" r="2" fill="#f3f4f6"/>
+  <circle cx="32" cy="35" r="12" fill="#0f1115" stroke="#f59e0b" stroke-width="2.75"/>
+  <circle cx="32" cy="35" r="6.5" fill="none" stroke="#f3f4f6" stroke-width="2"/>
+  <circle cx="32" cy="35" r="2.2" fill="#f59e0b"/>
+</svg>
