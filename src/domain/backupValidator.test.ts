@@ -144,6 +144,32 @@ function buildValidRichDataset(): CameraStudioDataset {
         updatedAt: NOW,
       },
     ],
+    suppliers: [
+      {
+        id: 'sup-regis',
+        name: 'Foto Regis',
+        categories: ['Equipo', 'Película'],
+        contactInfo: 'ventas@ejemplo.test',
+        address: 'CDMX',
+        website: 'fotoregis.example',
+        notes: 'Entrega local',
+        status: 'Activo',
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+      {
+        id: 'sup-lab',
+        name: 'Lab Analógico Centro',
+        categories: ['Laboratorio'],
+        contactInfo: '',
+        address: '',
+        website: '',
+        notes: '',
+        status: 'Archivado',
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ],
     cameraBodies: [
       {
         id: 'body-fm2',
@@ -518,7 +544,7 @@ describe('backupValidator (INV-09, REQ-042–REQ-044)', () => {
   });
 
   it('AC-043.1: empty dataset backup validates cleanly', () => {
-    const empty = createEmptyDataset();
+    const empty: CameraStudioDataset = { ...createEmptyDataset(), suppliers: [] };
     const json = serializeBackupFile(createBackupFile(empty, NOW));
     const result = parseAndValidateBackupJson(json);
 
@@ -537,7 +563,10 @@ describe('backupValidator (INV-09, REQ-042–REQ-044)', () => {
   });
 
   it('AC-044.1: rejects wrong appName, unsupported schemaVersion, invalid exportedAt and missing collection', () => {
-    const base = createBackupFile(createEmptyDataset(), NOW);
+    const base = createBackupFile(
+      { ...createEmptyDataset(), suppliers: [] },
+      NOW,
+    );
 
     expect(
       parseAndValidateBackupJson(
@@ -562,6 +591,152 @@ describe('backupValidator (INV-09, REQ-042–REQ-044)', () => {
         JSON.stringify({ ...base, data: missingData }),
       ).valid,
     ).toBe(false);
+
+    expect(
+      parseAndValidateBackupJson(
+        JSON.stringify({ ...base, schemaVersion: 0 }),
+      ).valid,
+    ).toBe(false);
+
+    expect(
+      parseAndValidateBackupJson(
+        JSON.stringify({ ...base, schemaVersion: '2' }),
+      ).valid,
+    ).toBe(false);
+  });
+
+  it('AC-045.4: v2 backup round-trip includes active and archived suppliers', () => {
+    const dataset = buildValidRichDataset();
+    const backup = createBackupFile(dataset, NOW);
+    expect(backup.schemaVersion).toBe(2);
+
+    const result = parseAndValidateBackupJson(serializeBackupFile(backup));
+    expect(result.valid).toBe(true);
+    expect(result.summary?.schemaVersion).toBe(2);
+    expect(result.summary?.counts.suppliers).toBe(2);
+    expect(result.backup?.data.suppliers).toHaveLength(2);
+    expect(
+      result.backup?.data.suppliers.some((s) => s.status === 'Activo'),
+    ).toBe(true);
+    expect(
+      result.backup?.data.suppliers.some((s) => s.status === 'Archivado'),
+    ).toBe(true);
+  });
+
+  it('AC-045.4: rejects malformed suppliers (invalid category, duplicate category, empty name, duplicate id)', () => {
+    const dataset = buildValidRichDataset();
+    const baseSupplier = dataset.suppliers[0]!;
+
+    const invalidCat: CameraStudioDataset = {
+      ...dataset,
+      suppliers: [
+        {
+          ...baseSupplier,
+          categories: ['CategoríaInexistente' as unknown as CameraStudioDataset['suppliers'][number]['categories'][number]],
+        },
+      ],
+    };
+    const invalidCatRes = parseAndValidateBackupJson(
+      serializeBackupFile(createBackupFile(invalidCat, NOW)),
+    );
+    expect(invalidCatRes.valid).toBe(false);
+    expect(
+      invalidCatRes.errors.some((e) => e.includes('categoría no válida')),
+    ).toBe(true);
+
+    const dupCat: CameraStudioDataset = {
+      ...dataset,
+      suppliers: [
+        {
+          ...baseSupplier,
+          categories: ['Equipo', 'Equipo'],
+        },
+      ],
+    };
+    const dupCatRes = parseAndValidateBackupJson(
+      serializeBackupFile(createBackupFile(dupCat, NOW)),
+    );
+    expect(dupCatRes.valid).toBe(false);
+    expect(
+      dupCatRes.errors.some((e) => e.includes('categoría duplicada')),
+    ).toBe(true);
+
+    const emptyName: CameraStudioDataset = {
+      ...dataset,
+      suppliers: [{ ...baseSupplier, name: '   ' }],
+    };
+    const emptyNameRes = parseAndValidateBackupJson(
+      serializeBackupFile(createBackupFile(emptyName, NOW)),
+    );
+    expect(emptyNameRes.valid).toBe(false);
+    expect(
+      emptyNameRes.errors.some((e) => e.includes('nombre "name" válido')),
+    ).toBe(true);
+
+    const dupId: CameraStudioDataset = {
+      ...dataset,
+      suppliers: [baseSupplier, { ...baseSupplier, name: 'Otro Proveedor' }],
+    };
+    const dupIdRes = parseAndValidateBackupJson(
+      serializeBackupFile(createBackupFile(dupId, NOW)),
+    );
+    expect(dupIdRes.valid).toBe(false);
+    expect(
+      dupIdRes.errors.some((e) => e.includes('Identificador duplicado')),
+    ).toBe(true);
+  });
+
+  it('AC-045.4: imports legacy v1 backup without suppliers key normalizing suppliers to []', () => {
+    const dataset = buildValidRichDataset();
+    const { suppliers: _omitSuppliers, ...legacyData } = dataset;
+    const legacyBackup = {
+      schemaVersion: 1,
+      appName: 'Camera Studio',
+      exportedAt: NOW,
+      data: legacyData,
+    };
+
+    const result = parseAndValidateBackupJson(JSON.stringify(legacyBackup));
+    expect(result.valid).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.backup?.schemaVersion).toBe(1);
+    expect(result.summary?.schemaVersion).toBe(1);
+    expect(result.backup?.data.suppliers).toEqual([]);
+    expect(result.summary?.counts.suppliers).toBe(0);
+  });
+
+  it('AC-045.4: rejects v2 backup missing suppliers key', () => {
+    const dataset = buildValidRichDataset();
+    const { suppliers: _omitSuppliers, ...dataWithoutSuppliers } = dataset;
+    const badV2 = {
+      schemaVersion: 2,
+      appName: 'Camera Studio',
+      exportedAt: NOW,
+      data: dataWithoutSuppliers,
+    };
+
+    const result = parseAndValidateBackupJson(JSON.stringify(badV2));
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.includes('"suppliers"'))).toBe(true);
+  });
+
+  it('AC-045.4: validates suppliers when present in a v1 backup', () => {
+    const dataset = buildValidRichDataset();
+    const v1WithBadSupplier = {
+      schemaVersion: 1,
+      appName: 'Camera Studio',
+      exportedAt: NOW,
+      data: {
+        ...dataset,
+        suppliers: [{ ...dataset.suppliers[0]!, name: '' }],
+      },
+    };
+
+    const result = parseAndValidateBackupJson(JSON.stringify(v1WithBadSupplier));
+    expect(result.valid).toBe(false);
+    expect(
+      result.errors.some((e) => e.includes('nombre "name" válido')),
+    ).toBe(true);
   });
 
   it('AC-044.1: rejects duplicate IDs, duplicate roll code, and duplicate (sessionId, frameNumber)', () => {
