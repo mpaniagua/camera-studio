@@ -6,7 +6,11 @@ import {
   ValidationError,
 } from '../domain/errors';
 import { createEmptyDataset } from '../domain/seedData';
-import type { AnalogFormatCategory, CameraStudioDataset } from '../domain/types';
+import type {
+  AnalogFormatCategory,
+  CameraStudioDataset,
+  SupplierCategory,
+} from '../domain/types';
 import { IndexedDbRepository } from '../infrastructure/db/indexedDbRepository';
 import type { AppDependencies } from './appServices';
 import {
@@ -17,6 +21,7 @@ import {
   saveFilmStock,
   saveLensMount,
   saveNegativeFormat,
+  saveSupplier,
   toggleMasterCatalogStatus,
 } from './catalogUseCases';
 
@@ -508,6 +513,205 @@ describe('catalogUseCases', () => {
 
     await expect(
       toggleMasterCatalogStatus(ds, deps, 'lensMounts', 'missing-id', 'Archivado'),
+    ).rejects.toBeInstanceOf(EntityNotFoundError);
+  });
+
+  it('crea y actualiza proveedores persistiendo en IndexedDB (AC-045.1, AC-045.2)', async () => {
+    const { deps, repo, advanceTime } = makeHarness('suppliers-crud');
+    let ds = createEmptyDataset();
+    await repo.replaceAllData(ds, deps.clock.nowIso());
+
+    const created = await saveSupplier(ds, deps, {
+      name: '  Foto Analógica MX  ',
+      categories: ['Película', 'Laboratorio', 'Película'],
+      contactInfo: 'hola@fotoanalogica.example',
+      address: 'Av. Reforma 123',
+      website: 'https://fotoanalogica.example',
+      notes: 'Envíos rápidos',
+    });
+    expect(created.record.id).toBe('id-1');
+    expect(created.record.name).toBe('Foto Analógica MX');
+    expect(created.record.categories).toEqual(['Película', 'Laboratorio']);
+    expect(created.record.status).toBe('Activo');
+    expect(ds.suppliers).toHaveLength(0);
+    ds = created.dataset;
+
+    advanceTime('2026-12-29T10:30:00.000Z');
+    const updated = await saveSupplier(
+      ds,
+      deps,
+      {
+        name: 'Foto Analógica MX',
+        categories: ['Película', 'Química', 'Servicio / Reparación'],
+        contactInfo: '+52 55 0000 0000',
+        address: 'Calle Juárez 45',
+        website: 'https://fotoanalogica.example/tienda',
+        notes: 'También vende química B&N',
+      },
+      created.record.id,
+    );
+    expect(updated.record.createdAt).toBe('2026-12-29T10:00:00.000Z');
+    expect(updated.record.updatedAt).toBe('2026-12-29T10:30:00.000Z');
+    expect(updated.record.categories).toEqual([
+      'Película',
+      'Química',
+      'Servicio / Reparación',
+    ]);
+
+    const persisted = await repo.loadDataset();
+    expect(persisted.suppliers).toHaveLength(1);
+    expect(persisted.suppliers[0]?.contactInfo).toBe('+52 55 0000 0000');
+    expect(persisted.suppliers[0]?.address).toBe('Calle Juárez 45');
+  });
+
+  it('rechaza proveedor duplicado activo, nombre vacío y categoría inválida sin modificar IndexedDB (AC-045.2)', async () => {
+    const { deps, repo } = makeHarness('suppliers-validation');
+    const created = await saveSupplier(createEmptyDataset(), deps, {
+      name: 'Lab Central',
+      categories: ['Laboratorio'],
+      contactInfo: '',
+      address: '',
+      website: '',
+      notes: '',
+    });
+
+    await expect(
+      saveSupplier(created.dataset, deps, {
+        name: '  lab central  ',
+        categories: ['Equipo'],
+        contactInfo: '',
+        address: '',
+        website: '',
+        notes: '',
+      }),
+    ).rejects.toBeInstanceOf(DuplicateNameError);
+
+    await expect(
+      saveSupplier(created.dataset, deps, {
+        name: '   ',
+        categories: ['Otro'],
+        contactInfo: '',
+        address: '',
+        website: '',
+        notes: '',
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    await expect(
+      saveSupplier(created.dataset, deps, {
+        name: 'Proveedor Inválido',
+        categories: ['Mayorista' as unknown as SupplierCategory],
+        contactInfo: '',
+        address: '',
+        website: '',
+        notes: '',
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    const persisted = await repo.loadDataset();
+    expect(persisted.suppliers).toHaveLength(1);
+    expect(persisted.suppliers[0]?.name).toBe('Lab Central');
+  });
+
+  it('archiva, reactiva y bloquea reactivación de proveedor cuando existe otro activo con el mismo nombre (AC-045.2, AC-045.3)', async () => {
+    const { deps, repo, advanceTime } = makeHarness('suppliers-archive-reactivate');
+    let ds = createEmptyDataset();
+
+    const first = await saveSupplier(ds, deps, {
+      name: 'Taller Óptico',
+      categories: ['Servicio / Reparación'],
+      contactInfo: '',
+      address: '',
+      website: '',
+      notes: 'Mantenimiento',
+    });
+    ds = first.dataset;
+
+    advanceTime('2026-12-29T11:00:00.000Z');
+    const archived = await toggleMasterCatalogStatus(
+      ds,
+      deps,
+      'suppliers',
+      first.record.id,
+      'Archivado',
+    );
+    expect(archived.record.status).toBe('Archivado');
+    expect(archived.record.updatedAt).toBe('2026-12-29T11:00:00.000Z');
+    ds = archived.dataset;
+
+    advanceTime('2026-12-29T11:05:00.000Z');
+    const reactivated = await toggleMasterCatalogStatus(
+      ds,
+      deps,
+      'suppliers',
+      first.record.id,
+      'Activo',
+    );
+    expect(reactivated.record.status).toBe('Activo');
+    ds = reactivated.dataset;
+
+    advanceTime('2026-12-29T11:10:00.000Z');
+    ds = (
+      await toggleMasterCatalogStatus(
+        ds,
+        deps,
+        'suppliers',
+        first.record.id,
+        'Archivado',
+      )
+    ).dataset;
+
+    advanceTime('2026-12-29T11:15:00.000Z');
+    ds = (
+      await saveSupplier(ds, deps, {
+        name: 'taller óptico',
+        categories: ['Equipo'],
+        contactInfo: '',
+        address: '',
+        website: '',
+        notes: 'Nuevo activo',
+      })
+    ).dataset;
+
+    await expect(
+      toggleMasterCatalogStatus(ds, deps, 'suppliers', first.record.id, 'Activo'),
+    ).rejects.toBeInstanceOf(DuplicateNameError);
+
+    const persisted = await repo.loadDataset();
+    expect(persisted.suppliers).toHaveLength(2);
+    expect(persisted.suppliers.find((s) => s.id === first.record.id)?.status).toBe(
+      'Archivado',
+    );
+  });
+
+  it('lanza EntityNotFoundError cuando el proveedor solicitado no existe', async () => {
+    const { deps } = makeHarness('suppliers-not-found');
+    const ds = createEmptyDataset();
+
+    await expect(
+      saveSupplier(
+        ds,
+        deps,
+        {
+          name: 'Inexistente',
+          categories: [],
+          contactInfo: '',
+          address: '',
+          website: '',
+          notes: '',
+        },
+        'missing-supplier-id',
+      ),
+    ).rejects.toBeInstanceOf(EntityNotFoundError);
+
+    await expect(
+      toggleMasterCatalogStatus(
+        ds,
+        deps,
+        'suppliers',
+        'missing-supplier-id',
+        'Archivado',
+      ),
     ).rejects.toBeInstanceOf(EntityNotFoundError);
   });
 });

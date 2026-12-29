@@ -6,6 +6,7 @@ import {
   createFilmStock,
   createLensMount,
   createNegativeFormat,
+  createSupplier,
   setMasterRecordStatus,
   updateAccessoryType,
   updateDevFormula,
@@ -14,10 +15,12 @@ import {
   updateFilmStock,
   updateLensMount,
   updateNegativeFormat,
+  updateSupplier,
   type DevFormulaInput,
   type FilmStockInput,
   type NegativeFormatInput,
   type SimpleCatalogInput,
+  type SupplierInput,
 } from '../domain/catalogRules';
 import { DuplicateNameError, EntityNotFoundError } from '../domain/errors';
 import type {
@@ -31,13 +34,14 @@ import type {
   LensMount,
   NegativeFormat,
   RecordStatus,
+  Supplier,
 } from '../domain/types';
 import type { WriteBatch } from '../infrastructure/ports';
 import type { AppDependencies } from './appServices';
 
 /**
- * Claves de los 7 catálogos maestros del dataset de Camera Studio.
- * @see REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007
+ * Claves de los 8 catálogos maestros del dataset de Camera Studio.
+ * @see REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-045
  */
 export type MasterCatalogKey =
   | 'negativeFormats'
@@ -46,17 +50,18 @@ export type MasterCatalogKey =
   | 'filmManufacturers'
   | 'filmStocks'
   | 'devProcesses'
-  | 'devFormulas';
+  | 'devFormulas'
+  | 'suppliers';
 
 /**
  * Unión de todos los tipos de registro pertenecientes a los catálogos maestros.
- * @see REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007
+ * @see REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-045
  */
 export type MasterCatalogRecord = CameraStudioDataset[MasterCatalogKey][number];
 
 /**
  * Resultado inmutable de una operación de guardado atómico sobre el dataset.
- * @see REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, NFR-005
+ * @see REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-045, NFR-005
  */
 export interface SaveResult<T> {
   readonly record: T;
@@ -71,6 +76,7 @@ const CATALOG_LABELS: Readonly<Record<MasterCatalogKey, string>> = {
   filmStocks: 'Tipos de Película',
   devProcesses: 'Procesos de Revelado',
   devFormulas: 'Fórmulas de Revelado',
+  suppliers: 'Proveedores',
 };
 
 function upsertRecord<T extends { readonly id: EntityId }>(
@@ -377,6 +383,44 @@ export async function saveDevFormula(
   };
 }
 
+/**
+ * Crea o actualiza un Proveedor validando unicidad de nombre activo y categorías
+ * permitidas antes de persistir atómicamente en IndexedDB.
+ * @see REQ-045 (AC-045.1, AC-045.2)
+ */
+export async function saveSupplier(
+  dataset: CameraStudioDataset,
+  deps: AppDependencies,
+  input: SupplierInput,
+  existingId?: EntityId,
+): Promise<SaveResult<Supplier>> {
+  const nowIso = deps.clock.nowIso();
+  const isUpdate = existingId !== undefined;
+  const record = isUpdate
+    ? updateSupplier(
+        findRequiredRecord(dataset.suppliers, existingId, CATALOG_LABELS.suppliers),
+        input,
+        dataset.suppliers,
+        nowIso,
+      )
+    : createSupplier(
+        deps.idGenerator.generateId(),
+        input,
+        dataset.suppliers,
+        nowIso,
+      );
+
+  await deps.repository.commitBatch({ suppliers: [record] });
+
+  return {
+    record,
+    dataset: {
+      ...dataset,
+      suppliers: upsertRecord(dataset.suppliers, record, isUpdate),
+    },
+  };
+}
+
 function buildStatusBatch(
   catalogKey: MasterCatalogKey,
   record: MasterCatalogRecord,
@@ -396,6 +440,8 @@ function buildStatusBatch(
       return { devProcesses: [record as DevProcess] };
     case 'devFormulas':
       return { devFormulas: [record as DevFormula] };
+    case 'suppliers':
+      return { suppliers: [record as Supplier] };
   }
 }
 
@@ -452,14 +498,19 @@ function replaceRecordInCatalog(
         ...dataset,
         devFormulas: upsertRecord(dataset.devFormulas, record as DevFormula, true),
       };
+    case 'suppliers':
+      return {
+        ...dataset,
+        suppliers: upsertRecord(dataset.suppliers, record as Supplier, true),
+      };
   }
 }
 
 /**
- * Archiva o reactiva un registro de cualquiera de los 7 catálogos maestros.
+ * Archiva o reactiva un registro de cualquiera de los 8 catálogos maestros.
  * Impide reactivar cuando otro registro activo del mismo catálogo comparte el
  * mismo nombre (sin distinción de mayúsculas/minúsculas).
- * @see REQ-006 (AC-006.1, AC-006.2), REQ-007 (AC-007.1)
+ * @see REQ-006 (AC-006.1, AC-006.2), REQ-007 (AC-007.1), REQ-045 (AC-045.2, AC-045.3)
  */
 export async function toggleMasterCatalogStatus(
   dataset: CameraStudioDataset,
