@@ -1,0 +1,87 @@
+{# See: REQ-025, REQ-039, NFR-001, NFR-004, NFR-008 #}
+
+{% macro status_badge(status) -%}
+  {%- set label = status.value if (status is not string and status.value is defined) else status -%}
+  {%- set badge_map = {
+    'Activo': 'badge-active',
+    'Archivado': 'badge-archived',
+    'En Stock': 'badge-in-stock',
+    'Cargado': 'badge-loaded',
+    'Expuesto (Por revelar)': 'badge-exposed',
+    'Revelado': 'badge-developed',
+    'En curso': 'badge-in-progress',
+    'Finalizada': 'badge-finished',
+    'Archivada': 'badge-archived',
+    'Activa': 'badge-active',
+    'Anulada': 'badge-annulled',
+    'Pausada': 'badge-paused',
+    'Completada': 'badge-completed',
+    'Pendiente': 'badge-neutral',
+    'Completado': 'badge-completed',
+    'Saltado': 'badge-neutral'
+  } -%}
+  <span class="badge {{ badge_map.get(label, 'badge-neutral') }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro error_banner(message, details=None) -%}
+  <div class="banner banner-error" role="alert">
+    <div class="banner-content">
+      <span class="banner-title">Error</span>
+      <p class="text-sm">{{ message }}</p>
+      {% if details %}
+        {% if details is mapping %}
+          <ul class="text-sm mt-2">
+            {% for key, value in details.items() %}
+              <li><span class="font-bold">{{ key }}:</span> {{ value }}</li>
+            {% endfor %}
+          </ul>
+        {% elif details is iterable and details is not string %}
+          <ul class="text-sm mt-2">
+            {% for item in details %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-sm mt-2">{{ details }}</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro success_banner(message) -%}
+  <div class="banner banner-success" role="status" aria-live="polite">
+    <div class="banner-content">
+      <p class="text-sm font-bold">{{ message }}</p>
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro warning_banner(message) -%}
+  <div class="banner banner-warning" role="status" aria-live="polite">
+    <div class="banner-content">
+      <span class="banner-title">Advertencia</span>
+      <p class="text-sm">{{ message }}</p>
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro empty_state(title, description, action_label=None, action_href=None) -%}
+  <div class="empty-state">
+    <h2 class="empty-state-title">{{ title }}</h2>
+    <p class="text-sm text-secondary">{{ description }}</p>
+    {% if action_label and action_href %}
+      <div class="mt-4">
+        <a class="btn btn-primary" href="{{ action_href }}">{{ action_label }}</a>
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro touch_button(label, type="button", variant="primary", href=None, attrs="") -%}
+  {%- if href -%}
+    <a class="btn btn-{{ variant }}" href="{{ href }}"{% if attrs %} {{ attrs | safe }}{% endif %}>{{ label }}</a>
+  {%- else -%}
+    <button type="{{ type }}" class="btn btn-{{ variant }}"{% if attrs %} {{ attrs | safe }}{% endif %}>{{ label }}</button>
+  {%- endif -%}
+{%- endmacro %}

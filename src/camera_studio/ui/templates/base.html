@@ -1,0 +1,176 @@
+{# See: REQ-025, REQ-039, NFR-001, NFR-004, NFR-008 #}
+{% set current_nav = active_nav | default('sessions') %}
+{% set pending_count = pending_dev_count | default(0) | int %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Camera Studio{% endblock %}</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal de escritorio">
+      <a class="brand-link" href="/">
+        <span class="brand-mark" aria-hidden="true">CS</span>
+        <span>Camera Studio</span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Secciones de Camera Studio">
+        <a
+          class="nav-link{% if current_nav == 'sessions' %} nav-link-active{% endif %}"
+          href="/"
+          {% if current_nav == 'sessions' %}aria-current="page"{% endif %}
+        >
+          <span>Sesiones</span>
+        </a>
+        <a
+          class="nav-link{% if current_nav == 'developing' %} nav-link-active{% endif %}"
+          href="/revelado"
+          {% if current_nav == 'developing' %}aria-current="page"{% endif %}
+        >
+          <span>Revelado</span>
+          {% if pending_count > 0 %}
+            <span class="nav-badge" aria-label="{{ pending_count }} rollos o placas pendientes de revelar">{{ pending_count }}</span>
+          {% endif %}
+        </a>
+        <a
+          class="nav-link{% if current_nav == 'rolls' %} nav-link-active{% endif %}"
+          href="/rollos"
+          {% if current_nav == 'rolls' %}aria-current="page"{% endif %}
+        >
+          <span>Rollos y Placas</span>
+        </a>
+        <a
+          class="nav-link{% if current_nav == 'kits' %} nav-link-active{% endif %}"
+          href="/kits"
+          {% if current_nav == 'kits' %}aria-current="page"{% endif %}
+        >
+          <span>Kits</span>
+        </a>
+        <a
+          class="nav-link{% if current_nav == 'gear' %} nav-link-active{% endif %}"
+          href="/equipo"
+          {% if current_nav == 'gear' %}aria-current="page"{% endif %}
+        >
+          <span>Equipo</span>
+        </a>
+        <a
+          class="nav-link{% if current_nav == 'catalogs' %} nav-link-active{% endif %}"
+          href="/catalogos"
+          {% if current_nav == 'catalogs' %}aria-current="page"{% endif %}
+        >
+          <span>Catálogos</span>
+        </a>
+        <a
+          class="nav-link{% if current_nav == 'backup' %} nav-link-active{% endif %}"
+          href="/respaldo"
+          {% if current_nav == 'backup' %}aria-current="page"{% endif %}
+        >
+          <span>Respaldo</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p>Modo local sin conexión</p>
+      </div>
+    </aside>
+
+    <main id="main-content" class="main-content" tabindex="-1">
+      <header class="mobile-topbar">
+        <a class="brand-link" href="/">
+          <span class="brand-mark" aria-hidden="true">CS</span>
+          <span>Camera Studio</span>
+        </a>
+        <nav class="flex items-center gap-1" aria-label="Accesos adicionales">
+          <a
+            class="btn btn-sm {% if current_nav == 'catalogs' %}btn-primary{% else %}btn-ghost{% endif %}"
+            href="/catalogos"
+            {% if current_nav == 'catalogs' %}aria-current="page"{% endif %}
+          >Catálogos</a>
+          <a
+            class="btn btn-sm {% if current_nav == 'backup' %}btn-primary{% else %}btn-ghost{% endif %}"
+            href="/respaldo"
+            {% if current_nav == 'backup' %}aria-current="page"{% endif %}
+          >Respaldo</a>
+        </nav>
+      </header>
+
+      {% if active_dev_session is not none %}
+        {% set dev_status_label = active_dev_session.status.value if (active_dev_session.status is not string and active_dev_session.status.value is defined) else active_dev_session.status %}
+        <div class="banner banner-timer" role="status" aria-live="polite">
+          <div class="banner-content">
+            <span class="banner-title">
+              Temporizador de revelado: {{ dev_status_label }}
+            </span>
+            {% if active_dev_snapshot is not none %}
+              <span class="text-sm font-mono">
+                {{ active_dev_snapshot.step_name }} &middot; {{ active_dev_snapshot.remaining_ms | format_duration_ms }} restantes
+              </span>
+            {% endif %}
+          </div>
+          <div class="banner-actions">
+            <a class="btn btn-primary btn-sm" href="/revelado/{{ active_dev_session.id }}/temporizador">
+              Abrir temporizador
+            </a>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="page-container">
+        {% block page_header %}{% endblock %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navegación principal móvil">
+    <a
+      class="bottom-nav-link{% if current_nav == 'sessions' %} bottom-nav-link-active{% endif %}"
+      href="/"
+      {% if current_nav == 'sessions' %}aria-current="page"{% endif %}
+    >
+      <span>Sesiones</span>
+    </a>
+    <a
+      class="bottom-nav-link{% if current_nav == 'developing' %} bottom-nav-link-active{% endif %}"
+      href="/revelado"
+      {% if current_nav == 'developing' %}aria-current="page"{% endif %}
+    >
+      <span>Revelado</span>
+      {% if pending_count > 0 %}
+        <span class="bottom-nav-badge" aria-label="{{ pending_count }} pendientes">{{ pending_count }}</span>
+      {% endif %}
+    </a>
+    <a
+      class="bottom-nav-link{% if current_nav == 'rolls' %} bottom-nav-link-active{% endif %}"
+      href="/rollos"
+      {% if current_nav == 'rolls' %}aria-current="page"{% endif %}
+    >
+      <span>Rollos</span>
+    </a>
+    <a
+      class="bottom-nav-link{% if current_nav == 'kits' %} bottom-nav-link-active{% endif %}"
+      href="/kits"
+      {% if current_nav == 'kits' %}aria-current="page"{% endif %}
+    >
+      <span>Kits</span>
+    </a>
+    <a
+      class="bottom-nav-link{% if current_nav == 'gear' %} bottom-nav-link-active{% endif %}"
+      href="/equipo"
+      {% if current_nav == 'gear' %}aria-current="page"{% endif %}
+    >
+      <span>Equipo</span>
+    </a>
+  </nav>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
