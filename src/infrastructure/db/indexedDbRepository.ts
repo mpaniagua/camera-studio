@@ -50,6 +50,7 @@ function createMutableEmptyDataset(): MutableDataset {
     filmStocks: [...empty.filmStocks],
     devProcesses: [...empty.devProcesses],
     devFormulas: [...empty.devFormulas],
+    suppliers: [...empty.suppliers],
     cameraBodies: [...empty.cameraBodies],
     lenses: [...empty.lenses],
     accessories: [...empty.accessories],
@@ -263,8 +264,8 @@ export class IndexedDbRepository implements StorageRepositoryPort {
   }
 
   /**
-   * Carga las 16 colecciones de dominio en una única transacción `readonly` multi-store.
-   * @see REQ-001 (AC-001.1, AC-001.2), NFR-002, NFR-005
+   * Carga las 17 colecciones de dominio en una única transacción `readonly` multi-store.
+   * @see REQ-001 (AC-001.1, AC-001.2), REQ-045, NFR-002, NFR-005
    */
   async loadDataset(): Promise<CameraStudioDataset> {
     const db = await this.getDatabase();
