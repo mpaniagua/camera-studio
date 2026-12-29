@@ -221,7 +221,7 @@
   - **Requisitos / Criterios:** `NFR-001`, `NFR-006`
   - **Verificación:** `npx tsc --noEmit`
 
-- [~] **TASK-21 — Casos de uso de Catálogos Maestros**
+- [x] **TASK-21 — Casos de uso de Catálogos Maestros**
   - **Archivos (`2`):** `src/application/catalogUseCases.ts`, `src/application/catalogUseCases.test.ts`
   - **Descripción:** Orquestar creación, edición y archivo/reactivación de los 8 catálogos maestros validando con `catalogRules.ts` y persistiendo vía `StorageRepositoryPort.commitBatch`. **Delta `REQ-045`:** incluir `'suppliers'` en `MasterCatalogKey`, implementar `saveSupplier`, dar soporte en `toggleMasterCatalogStatus` y añadir pruebas unitarias.
   - **Depende de:** `[TASK-09, TASK-16, TASK-20]`
