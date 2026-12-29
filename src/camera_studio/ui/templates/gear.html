@@ -1,0 +1,760 @@
+{# See: REQ-008..REQ-013 (AC-008.1..AC-013.1), NFR-004, NFR-008 #}
+{% import "macros.html" as ui %}
+
+{% macro gear_list_fragment() %}
+<section id="gear-list" aria-live="polite">
+  {% if tab == 'cuerpos' %}
+    {% if bodies %}
+      <div class="grid grid-2">
+        {% for body in bodies %}
+          {% set is_locked = body.id in locked_body_ids %}
+          {% set is_archived = body.status.value == record_status_archived %}
+          <article class="card{% if is_archived %} row-archived{% endif %}">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">{{ body.brand }} {{ body.model }}</h3>
+                {% if body.nickname %}
+                  <p class="card-subtitle">Alias: {{ body.nickname }}</p>
+                {% endif %}
+              </div>
+              <div class="flex flex-wrap gap-1">
+                <span class="badge {% if body.technology.value == 'Analógica' %}badge-analog{% else %}badge-digital{% endif %}">
+                  {{ body.technology.value }}
+                </span>
+                {{ ui.status_badge(body.status) }}
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="meta-list">
+                <span class="meta-item"><span class="font-bold">Tipo:</span> {{ body.camera_type.value }}</span>
+                {% if body.serial_number %}
+                  <span class="meta-item"><span class="font-bold">Serie:</span> <span class="font-mono">{{ body.serial_number }}</span></span>
+                {% endif %}
+                {% if body.interchangeable_lens %}
+                  <span class="meta-item">
+                    <span class="font-bold">Montura:</span>
+                    {{ mount_names.get(body.mount_id, 'Sin montura') }}
+                  </span>
+                {% else %}
+                  <span class="meta-item">
+                    <span class="font-bold">Lente fijo:</span>
+                    {% if body.fixed_lens %}
+                      {{ body.fixed_lens.focal_length_mm | round(1) }} mm f/{{ body.fixed_lens.max_aperture }}
+                    {% else %}
+                      Integrado
+                    {% endif %}
+                  </span>
+                {% endif %}
+              </div>
+
+              {% if body.compatible_format_ids %}
+                <div class="flex flex-wrap gap-1">
+                  {% for fmt_id in body.compatible_format_ids %}
+                    <span class="code-tag">{{ format_names.get(fmt_id, fmt_id) }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              {% if is_locked %}
+                <p class="text-sm text-accent">
+                  Bloqueo estructural activo: referenciado en Kits o Sesiones (tecnología, tipo de lente y montura protegidos).
+                </p>
+              {% endif %}
+
+              {% if body.notes %}
+                <p class="text-sm text-secondary">{{ body.notes }}</p>
+              {% endif %}
+            </div>
+
+            <div class="card-footer">
+              <div class="btn-group">
+                <a class="btn btn-secondary btn-sm" href="/equipo?tab=cuerpos&amp;edit_id={{ body.id }}">Editar</a>
+                <form method="post" action="/equipo/cuerpos/{{ body.id }}/estado">
+                  {% if is_archived %}
+                    <input type="hidden" name="status" value="{{ record_status_active }}">
+                    <button type="submit" class="btn btn-success btn-sm">Reactivar</button>
+                  {% else %}
+                    <input type="hidden" name="status" value="{{ record_status_archived }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Archivar</button>
+                  {% endif %}
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ ui.empty_state(
+        'No hay cuerpos de cámara para mostrar',
+        'Ajusta los filtros de búsqueda o registra tu primer cuerpo analógico o digital en el formulario superior.'
+      ) }}
+    {% endif %}
+
+  {% elif tab == 'lentes' %}
+    {% if lenses %}
+      <div class="grid grid-2">
+        {% for lens in lenses %}
+          {% set is_locked = lens.id in locked_lens_ids %}
+          {% set is_archived = lens.status.value == record_status_archived %}
+          <article class="card{% if is_archived %} row-archived{% endif %}">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">{{ lens.brand }} {{ lens.model }}</h3>
+                <p class="card-subtitle">
+                  {% if lens.focal_length_min_mm == lens.focal_length_max_mm %}
+                    {{ lens.focal_length_min_mm | round(1) }} mm
+                  {% else %}
+                    {{ lens.focal_length_min_mm | round(1) }}–{{ lens.focal_length_max_mm | round(1) }} mm
+                  {% endif %}
+                  f/{{ lens.max_aperture }}{% if lens.min_aperture is not none %}–f/{{ lens.min_aperture }}{% endif %}
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                <span class="badge badge-neutral">{{ lens.focus_type.value }}</span>
+                {{ ui.status_badge(lens.status) }}
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="meta-list">
+                <span class="meta-item">
+                  <span class="font-bold">Montura:</span> {{ mount_names.get(lens.mount_id, 'Sin montura') }}
+                </span>
+                {% if lens.filter_diameter_mm is not none %}
+                  <span class="meta-item">
+                    <span class="font-bold">Filtro:</span> Ø {{ lens.filter_diameter_mm | round(1) }} mm
+                  </span>
+                {% endif %}
+              </div>
+
+              {% if is_locked %}
+                <p class="text-sm text-accent">
+                  Montura bloqueada: este lente ya está referenciado en Kits o Exposiciones.
+                </p>
+              {% endif %}
+
+              {% if lens.notes %}
+                <p class="text-sm text-secondary">{{ lens.notes }}</p>
+              {% endif %}
+            </div>
+
+            <div class="card-footer">
+              <div class="btn-group">
+                <a class="btn btn-secondary btn-sm" href="/equipo?tab=lentes&amp;edit_id={{ lens.id }}">Editar</a>
+                <form method="post" action="/equipo/lentes/{{ lens.id }}/estado">
+                  {% if is_archived %}
+                    <input type="hidden" name="status" value="{{ record_status_active }}">
+                    <button type="submit" class="btn btn-success btn-sm">Reactivar</button>
+                  {% else %}
+                    <input type="hidden" name="status" value="{{ record_status_archived }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Archivar</button>
+                  {% endif %}
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ ui.empty_state(
+        'No hay lentes para mostrar',
+        'Ajusta los filtros de búsqueda o registra un lente intercambiable en el formulario superior.'
+      ) }}
+    {% endif %}
+
+  {% else %}
+    {% if accessories %}
+      <div class="grid grid-2">
+        {% for accessory in accessories %}
+          {% set is_archived = accessory.status.value == record_status_archived %}
+          <article class="card{% if is_archived %} row-archived{% endif %}">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">{{ accessory.name }}</h3>
+                <p class="card-subtitle">
+                  {{ accessory_type_names.get(accessory.accessory_type_id, 'Sin tipo') }}
+                </p>
+              </div>
+              {{ ui.status_badge(accessory.status) }}
+            </div>
+
+            <div class="card-body">
+              <p class="text-sm font-bold">Cuerpos compatibles:</p>
+              {% if accessory.compatible_body_ids %}
+                <div class="flex flex-wrap gap-1">
+                  {% for body_id in accessory.compatible_body_ids %}
+                    <span class="code-tag">{{ body_labels.get(body_id, body_id) }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="text-sm text-muted">
+                  Sin cuerpos compatibles declarados (no implica compatibilidad universal).
+                </p>
+              {% endif %}
+
+              {% if accessory.notes %}
+                <p class="text-sm text-secondary">{{ accessory.notes }}</p>
+              {% endif %}
+            </div>
+
+            <div class="card-footer">
+              <div class="btn-group">
+                <a class="btn btn-secondary btn-sm" href="/equipo?tab=accesorios&amp;edit_id={{ accessory.id }}">Editar</a>
+                <form method="post" action="/equipo/accesorios/{{ accessory.id }}/estado">
+                  {% if is_archived %}
+                    <input type="hidden" name="status" value="{{ record_status_active }}">
+                    <button type="submit" class="btn btn-success btn-sm">Reactivar</button>
+                  {% else %}
+                    <input type="hidden" name="status" value="{{ record_status_archived }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Archivar</button>
+                  {% endif %}
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ ui.empty_state(
+        'No hay accesorios para mostrar',
+        'Ajusta los filtros de búsqueda o registra un accesorio declarando explícitamente sus cuerpos compatibles.'
+      ) }}
+    {% endif %}
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% if hx_partial == 'gear_list' %}
+  {{ gear_list_fragment() }}
+{% else %}
+{% extends "base.html" %}
+
+{% block title %}Equipo | Camera Studio{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Inventario de Equipo</h1>
+    <p class="page-subtitle">
+      Administra cuerpos de cámara, lentes intercambiables y accesorios con compatibilidad explícita.
+      Sin borrado físico: solo archivado y reactivación.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/kits">Gestionar Kits</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+  {% if msg %}
+    {{ ui.success_banner(msg) }}
+  {% endif %}
+  {% if error_message %}
+    {{ ui.error_banner(error_message, error_details) }}
+  {% endif %}
+
+  <div class="stat-grid" aria-label="Resumen de inventario">
+    <div class="stat-card">
+      <div class="stat-label">Cuerpos registrados</div>
+      <div class="stat-value">{{ total_bodies }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Lentes registrados</div>
+      <div class="stat-value">{{ total_lenses }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Accesorios registrados</div>
+      <div class="stat-value">{{ total_accessories }}</div>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Categorías de equipo">
+    <a
+      class="tab-link{% if tab == 'cuerpos' %} tab-link-active{% endif %}"
+      href="/equipo?tab=cuerpos"
+      {% if tab == 'cuerpos' %}aria-current="page"{% endif %}
+    >Cuerpos</a>
+    <a
+      class="tab-link{% if tab == 'lentes' %} tab-link-active{% endif %}"
+      href="/equipo?tab=lentes"
+      {% if tab == 'lentes' %}aria-current="page"{% endif %}
+    >Lentes</a>
+    <a
+      class="tab-link{% if tab == 'accesorios' %} tab-link-active{% endif %}"
+      href="/equipo?tab=accesorios"
+      {% if tab == 'accesorios' %}aria-current="page"{% endif %}
+    >Accesorios</a>
+  </nav>
+
+  {# ================= FORMULARIOS ALTA / EDICIÓN ================= #}
+  {% if tab == 'cuerpos' %}
+    {% set is_editing = editing_body is not none %}
+    <details class="disclosure mb-4"{% if is_editing or error_message %} open{% endif %}>
+      <summary>
+        <span>{% if is_editing %}Editar cuerpo: {{ editing_body.brand }} {{ editing_body.model }}{% else %}Registrar nuevo cuerpo de cámara{% endif %}</span>
+        <span class="text-sm text-secondary">{% if is_editing %}Modo edición{% else %}Abrir / cerrar{% endif %}</span>
+      </summary>
+      <div class="disclosure-body">
+        {% if editing_body_locked %}
+          {{ ui.warning_banner('Este cuerpo ya está referenciado en Kits o Sesiones. Los campos estructurales (tecnología, tipo de lente y montura) están bloqueados para proteger el historial.') }}
+        {% endif %}
+
+        <form
+          class="form"
+          method="post"
+          action="{% if is_editing %}/equipo/cuerpos/{{ editing_body.id }}/editar{% else %}/equipo/cuerpos{% endif %}"
+        >
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="body-brand">Marca</label>
+              <input id="body-brand" name="brand" type="text" class="form-control" required
+                value="{{ editing_body.brand if is_editing else '' }}" placeholder="Ej. Nikon, Leica, Canon">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="body-model">Modelo</label>
+              <input id="body-model" name="model" type="text" class="form-control" required
+                value="{{ editing_body.model if is_editing else '' }}" placeholder="Ej. FM2n, M6, X-T5">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="body-nickname">Alias / Apodo</label>
+              <input id="body-nickname" name="nickname" type="text" class="form-control"
+                value="{{ editing_body.nickname if is_editing else '' }}" placeholder="Opcional">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="body-serial">Número de serie</label>
+              <input id="body-serial" name="serial_number" type="text" class="form-control font-mono"
+                value="{{ editing_body.serial_number if is_editing else '' }}" placeholder="Opcional">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="body-type">Tipo de cámara</label>
+              <select id="body-type" name="camera_type" class="form-select" required>
+                {% for ctype in camera_types %}
+                  <option value="{{ ctype.value }}"
+                    {% if is_editing and editing_body.camera_type == ctype %}selected{% endif %}>
+                    {{ ctype.value }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="body-tech">Tecnología</label>
+              {% if editing_body_locked %}
+                <input type="hidden" name="technology" value="{{ editing_body.technology.value }}">
+              {% endif %}
+              <select id="body-tech" name="technology" class="form-select" required
+                {% if editing_body_locked %}disabled aria-disabled="true"{% endif %}>
+                {% for tech in technologies %}
+                  <option value="{{ tech.value }}"
+                    {% if is_editing and editing_body.technology == tech %}selected{% endif %}>
+                    {{ tech.value }}
+                  </option>
+                {% endfor %}
+              </select>
+              {% if editing_body_locked %}
+                <span class="form-hint">Bloqueado por historial en Kits o Sesiones.</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <fieldset class="card card-elevated">
+            <legend class="form-label form-label-required">Formatos de negativo / sensor compatibles</legend>
+            <p class="form-hint mb-2">
+              Los cuerpos analógicos solo aceptan formatos analógicos (35mm, 120, Gran Formato) y los digitales solo formatos digitales.
+            </p>
+            <div class="checkbox-group">
+              {% for fmt in selectable_formats %}
+                <label class="form-check">
+                  <input
+                    type="checkbox"
+                    class="form-check-input"
+                    name="compatible_format_ids"
+                    value="{{ fmt.id }}"
+                    {% if is_editing and fmt.id in editing_body.compatible_format_ids %}checked{% endif %}
+                  >
+                  <span class="form-check-label">
+                    {{ fmt.name }} <span class="text-muted">({{ fmt.category.value }})</span>
+                    {% if fmt.status.value == record_status_archived %}<span class="badge badge-archived">Archivado</span>{% endif %}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <div class="form-group">
+            <label class="form-label form-label-required" for="body-interchangeable">Configuración de lente</label>
+            {% if editing_body_locked %}
+              <input type="hidden" name="interchangeable_lens" value="{{ 'true' if editing_body.interchangeable_lens else 'false' }}">
+            {% endif %}
+            <select id="body-interchangeable" name="interchangeable_lens" class="form-select"
+              {% if editing_body_locked %}disabled aria-disabled="true"{% endif %}>
+              <option value="true" {% if not is_editing or editing_body.interchangeable_lens %}selected{% endif %}>
+                Acepta lentes intercambiables (requiere montura)
+              </option>
+              <option value="false" {% if is_editing and not editing_body.interchangeable_lens %}selected{% endif %}>
+                Lente fijo integrado (requiere focal y apertura máxima)
+              </option>
+            </select>
+            {% if editing_body_locked %}
+              <span class="form-hint">Bloqueado por historial en Kits o Sesiones.</span>
+            {% endif %}
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <fieldset class="card card-elevated">
+              <legend class="form-label">Opción A: Si acepta lentes intercambiables</legend>
+              <div class="form-group mt-2">
+                <label class="form-label" for="body-mount">Montura obligatoria</label>
+                {% if editing_body_locked %}
+                  <input type="hidden" name="mount_id" value="{{ editing_body.mount_id or '' }}">
+                {% endif %}
+                <select id="body-mount" name="mount_id" class="form-select"
+                  {% if editing_body_locked %}disabled aria-disabled="true"{% endif %}>
+                  <option value="">Selecciona una montura...</option>
+                  {% for mnt in selectable_mounts %}
+                    <option value="{{ mnt.id }}"
+                      {% if is_editing and editing_body.mount_id == mnt.id %}selected{% endif %}>
+                      {{ mnt.name }}{% if mnt.status.value == record_status_archived %} (Archivada){% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+                {% if editing_body_locked %}
+                  <span class="form-hint">Montura bloqueada por historial.</span>
+                {% endif %}
+              </div>
+            </fieldset>
+
+            <fieldset class="card card-elevated">
+              <legend class="form-label">Opción B: Si tiene lente fijo integrado</legend>
+              <div class="form-grid form-grid-2 mt-2">
+                <div class="form-group">
+                  <label class="form-label" for="body-fixed-focal">Focal fija (mm)</label>
+                  <input id="body-fixed-focal" name="fixed_lens_focal_mm" type="number" step="0.1" min="0.1"
+                    class="form-control font-mono"
+                    value="{{ editing_body.fixed_lens.focal_length_mm if (is_editing and editing_body.fixed_lens) else '' }}"
+                    placeholder="Ej. 35">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="body-fixed-aperture">Apertura máxima (f/)</label>
+                  <input id="body-fixed-aperture" name="fixed_lens_max_aperture" type="number" step="0.1" min="0.5"
+                    class="form-control font-mono"
+                    value="{{ editing_body.fixed_lens.max_aperture if (is_editing and editing_body.fixed_lens) else '' }}"
+                    placeholder="Ej. 2.8">
+                </div>
+              </div>
+              <span class="form-hint mt-2">Solo se usan estos valores si seleccionaste "Lente fijo integrado".</span>
+            </fieldset>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="body-notes">Notas</label>
+            <textarea id="body-notes" name="notes" class="form-textarea"
+              placeholder="Estado mecánico, calibración del exposímetro, observaciones...">{{ editing_body.notes if is_editing else '' }}</textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              {% if is_editing %}Guardar cambios{% else %}Registrar cuerpo{% endif %}
+            </button>
+            {% if is_editing %}
+              <a class="btn btn-secondary" href="/equipo?tab=cuerpos">Cancelar edición</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </details>
+
+  {% elif tab == 'lentes' %}
+    {% set is_editing = editing_lens is not none %}
+    <details class="disclosure mb-4"{% if is_editing or error_message %} open{% endif %}>
+      <summary>
+        <span>{% if is_editing %}Editar lente: {{ editing_lens.brand }} {{ editing_lens.model }}{% else %}Registrar nuevo lente intercambiable{% endif %}</span>
+        <span class="text-sm text-secondary">{% if is_editing %}Modo edición{% else %}Abrir / cerrar{% endif %}</span>
+      </summary>
+      <div class="disclosure-body">
+        {% if editing_lens_locked %}
+          {{ ui.warning_banner('Este lente ya está referenciado en Kits o Exposiciones. La montura está bloqueada para proteger el historial.') }}
+        {% endif %}
+
+        <form
+          class="form"
+          method="post"
+          action="{% if is_editing %}/equipo/lentes/{{ editing_lens.id }}/editar{% else %}/equipo/lentes{% endif %}"
+        >
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-brand">Marca</label>
+              <input id="lens-brand" name="brand" type="text" class="form-control" required
+                value="{{ editing_lens.brand if is_editing else '' }}" placeholder="Ej. Nikkor, Zeiss, Canon">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-model">Modelo</label>
+              <input id="lens-model" name="model" type="text" class="form-control" required
+                value="{{ editing_lens.model if is_editing else '' }}" placeholder="Ej. AI-S 50mm f/1.4">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-focal-min">Focal mínima (mm)</label>
+              <input id="lens-focal-min" name="focal_length_min_mm" type="number" step="0.1" min="0.1" required
+                class="form-control font-mono"
+                value="{{ editing_lens.focal_length_min_mm if is_editing else '' }}" placeholder="Ej. 50">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-focal-max">Focal máxima (mm)</label>
+              <input id="lens-focal-max" name="focal_length_max_mm" type="number" step="0.1" min="0.1" required
+                class="form-control font-mono"
+                value="{{ editing_lens.focal_length_max_mm if is_editing else '' }}" placeholder="Igual a mínima si es fijo">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-max-ap">Apertura máxima (f/)</label>
+              <input id="lens-max-ap" name="max_aperture" type="number" step="0.1" min="0.5" required
+                class="form-control font-mono"
+                value="{{ editing_lens.max_aperture if is_editing else '' }}" placeholder="Ej. 1.4">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="lens-min-ap">Apertura mínima (f/)</label>
+              <input id="lens-min-ap" name="min_aperture" type="number" step="0.1" min="0.5"
+                class="form-control font-mono"
+                value="{{ editing_lens.min_aperture if (is_editing and editing_lens.min_aperture is not none) else '' }}"
+                placeholder="Opcional, ej. 16">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-mount">Montura</label>
+              {% if editing_lens_locked %}
+                <input type="hidden" name="mount_id" value="{{ editing_lens.mount_id }}">
+              {% endif %}
+              <select id="lens-mount" name="mount_id" class="form-select" required
+                {% if editing_lens_locked %}disabled aria-disabled="true"{% endif %}>
+                <option value="">Selecciona una montura...</option>
+                {% for mnt in selectable_mounts %}
+                  <option value="{{ mnt.id }}"
+                    {% if is_editing and editing_lens.mount_id == mnt.id %}selected{% endif %}>
+                    {{ mnt.name }}{% if mnt.status.value == record_status_archived %} (Archivada){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+              {% if editing_lens_locked %}
+                <span class="form-hint">Bloqueado por historial en Kits o Exposiciones.</span>
+              {% endif %}
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="lens-focus">Sistema de enfoque</label>
+              <select id="lens-focus" name="focus_type" class="form-select" required>
+                {% for ftype in focus_types %}
+                  <option value="{{ ftype.value }}"
+                    {% if is_editing and editing_lens.focus_type == ftype %}selected{% endif %}>
+                    {{ ftype.value }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="lens-filter">Diámetro de filtro (mm)</label>
+              <input id="lens-filter" name="filter_diameter_mm" type="number" step="0.1" min="1"
+                class="form-control font-mono"
+                value="{{ editing_lens.filter_diameter_mm if (is_editing and editing_lens.filter_diameter_mm is not none) else '' }}"
+                placeholder="Opcional, ej. 52">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="lens-notes">Notas</label>
+            <textarea id="lens-notes" name="notes" class="form-textarea"
+              placeholder="Estado óptico, hongos, recubrimiento, accesorios incluidos...">{{ editing_lens.notes if is_editing else '' }}</textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              {% if is_editing %}Guardar cambios{% else %}Registrar lente{% endif %}
+            </button>
+            {% if is_editing %}
+              <a class="btn btn-secondary" href="/equipo?tab=lentes">Cancelar edición</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </details>
+
+  {% else %}
+    {% set is_editing = editing_accessory is not none %}
+    <details class="disclosure mb-4"{% if is_editing or error_message %} open{% endif %}>
+      <summary>
+        <span>{% if is_editing %}Editar accesorio: {{ editing_accessory.name }}{% else %}Registrar nuevo accesorio{% endif %}</span>
+        <span class="text-sm text-secondary">{% if is_editing %}Modo edición{% else %}Abrir / cerrar{% endif %}</span>
+      </summary>
+      <div class="disclosure-body">
+        <form
+          class="form"
+          method="post"
+          action="{% if is_editing %}/equipo/accesorios/{{ editing_accessory.id }}/editar{% else %}/equipo/accesorios{% endif %}"
+        >
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label form-label-required" for="acc-name">Nombre</label>
+              <input id="acc-name" name="name" type="text" class="form-control" required
+                value="{{ editing_accessory.name if is_editing else '' }}" placeholder="Ej. Cable disparador, Flash SB-24">
+            </div>
+            <div class="form-group">
+              <label class="form-label form-label-required" for="acc-type">Tipo de accesorio</label>
+              <select id="acc-type" name="accessory_type_id" class="form-select" required>
+                <option value="">Selecciona un tipo...</option>
+                {% for acc_type in selectable_accessory_types %}
+                  <option value="{{ acc_type.id }}"
+                    {% if is_editing and editing_accessory.accessory_type_id == acc_type.id %}selected{% endif %}>
+                    {{ acc_type.name }}{% if acc_type.status.value == record_status_archived %} (Archivado){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <fieldset class="card card-elevated">
+            <legend class="form-label">Cuerpos compatibles (selección explícita M:N)</legend>
+            <p class="form-hint mb-2">
+              Dejar la lista vacía <strong>no implica compatibilidad universal</strong>: este accesorio solo podrá incluirse en Kits de los cuerpos marcados aquí.
+            </p>
+            {% if all_bodies %}
+              <div class="checkbox-group">
+                {% for body in all_bodies %}
+                  <label class="form-check">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      name="compatible_body_ids"
+                      value="{{ body.id }}"
+                      {% if is_editing and body.id in editing_accessory.compatible_body_ids %}checked{% endif %}
+                    >
+                    <span class="form-check-label">
+                      {{ body_labels.get(body.id, body.model) }}
+                      <span class="text-muted">({{ body.technology.value }})</span>
+                      {% if body.status.value == record_status_archived %}<span class="badge badge-archived">Archivado</span>{% endif %}
+                    </span>
+                  </label>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-sm text-muted">Aún no hay cuerpos de cámara registrados.</p>
+            {% endif %}
+          </fieldset>
+
+          <div class="form-group">
+            <label class="form-label" for="acc-notes">Notas</label>
+            <textarea id="acc-notes" name="notes" class="form-textarea"
+              placeholder="Baterías, rosca, adaptaciones o observaciones...">{{ editing_accessory.notes if is_editing else '' }}</textarea>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              {% if is_editing %}Guardar cambios{% else %}Registrar accesorio{% endif %}
+            </button>
+            {% if is_editing %}
+              <a class="btn btn-secondary" href="/equipo?tab=accesorios">Cancelar edición</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </details>
+  {% endif %}
+
+  {# ================= BARRA DE BÚSQUEDA Y FILTROS ================= #}
+  <form
+    class="filter-bar"
+    method="get"
+    action="/equipo"
+    hx-get="/equipo"
+    hx-target="#gear-list"
+    hx-swap="outerHTML"
+    hx-push-url="true"
+  >
+    <input type="hidden" name="tab" value="{{ tab }}">
+
+    <div class="form-group">
+      <label class="form-label" for="gear-query">Buscar</label>
+      <input
+        id="gear-query"
+        name="query"
+        type="search"
+        class="form-control"
+        value="{{ query }}"
+        placeholder="Marca, modelo, alias, serie o notas..."
+      >
+    </div>
+
+    {% if tab == 'cuerpos' %}
+      <div class="form-group">
+        <label class="form-label" for="filter-tech">Tecnología</label>
+        <select id="filter-tech" name="technology" class="form-select">
+          <option value="">Todas</option>
+          {% for tech in technologies %}
+            <option value="{{ tech.value }}" {% if technology == tech.value %}selected{% endif %}>
+              {{ tech.value }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    {% if tab == 'cuerpos' or tab == 'lentes' %}
+      <div class="form-group">
+        <label class="form-label" for="filter-mount">Montura</label>
+        <select id="filter-mount" name="mount_id" class="form-select">
+          <option value="">Todas</option>
+          {% for mnt in all_mounts %}
+            <option value="{{ mnt.id }}" {% if mount_id == mnt.id %}selected{% endif %}>
+              {{ mnt.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    {% if tab == 'accesorios' %}
+      <div class="form-group">
+        <label class="form-label" for="filter-acc-type">Tipo de accesorio</label>
+        <select id="filter-acc-type" name="accessory_type_id" class="form-select">
+          <option value="">Todos</option>
+          {% for acc_type in all_accessory_types %}
+            <option value="{{ acc_type.id }}" {% if accessory_type_id == acc_type.id %}selected{% endif %}>
+              {{ acc_type.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    {% if tab == 'lentes' or tab == 'accesorios' %}
+      <div class="form-group">
+        <label class="form-label" for="filter-body">Compatible con cuerpo</label>
+        <select id="filter-body" name="compatible_body_id" class="form-select">
+          <option value="">Todos</option>
+          {% for body in all_bodies %}
+            <option value="{{ body.id }}" {% if compatible_body_id == body.id %}selected{% endif %}>
+              {{ body_labels.get(body.id, body.model) }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label class="form-check">
+        <input
+          type="checkbox"
+          class="form-check-input"
+          name="include_archived"
+          value="true"
+          {% if include_archived %}checked{% endif %}
+        >
+        <span class="form-check-label">Incluir archivados</span>
+      </label>
+    </div>
+
+    <div class="btn-group">
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+      <a class="btn btn-ghost" href="/equipo?tab={{ tab }}">Limpiar</a>
+    </div>
+  </form>
+
+  {{ gear_list_fragment() }}
+{% endblock %}
+{% endif %}
