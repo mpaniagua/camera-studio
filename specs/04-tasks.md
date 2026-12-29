@@ -286,7 +286,7 @@
   - **Requisitos / Criterios:** `REQ-007`, `REQ-036`, `REQ-044`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/api/dependencies.py tests/api/test_error_handlers.py && uv run pytest tests/api/test_error_handlers.py`
 
-- [ ] **TASK-30 — Router REST de Catálogos Maestros (`/api/v1/catalogs/*`)**
+- [x] **TASK-30 — Router REST de Catálogos Maestros (`/api/v1/catalogs/*`)**
   - **Archivos (`2`):** `src/camera_studio/api/routers/catalogs.py`, `tests/api/test_catalogs_api.py`
   - **Descripción:** Implementar los endpoints `GET`/`POST`/`PUT`/`PATCH status` para los 7 catálogos maestros sin endpoints `DELETE` (`INV-07`) y verificar flujos de alta, edición, duplicado (`409`), archivo/reactivación y rechazo `405` a `DELETE` con `TestClient`.
   - **Depende de:** `[TASK-23, TASK-28, TASK-29]`
@@ -294,7 +294,7 @@
   - **Requisitos / Criterios:** `REQ-001`–`REQ-007` (`AC-001.1`–`AC-007.1`)
   - **Verificación:** `uv run mypy src/camera_studio/api/routers/catalogs.py tests/api/test_catalogs_api.py && uv run pytest tests/api/test_catalogs_api.py`
 
-- [ ] **TASK-31 — Router REST de Equipo Propio y Kits (`/api/v1/{bodies,lenses,accessories,kits}`)**
+- [x] **TASK-31 — Router REST de Equipo Propio y Kits (`/api/v1/{bodies,lenses,accessories,kits}`)**
   - **Archivos (`2`):** `src/camera_studio/api/routers/gear.py`, `tests/api/test_gear_api.py`
   - **Descripción:** Implementar endpoints de Cuerpos, Lentes, Accesorios y Kits con validación estricta `INV-04`, bloqueo estructural (`409`) y filtros por consulta, probados con `TestClient`.
   - **Depende de:** `[TASK-24, TASK-28, TASK-29]`
@@ -302,7 +302,7 @@
   - **Requisitos / Criterios:** `REQ-008`–`REQ-018` (`AC-008.1`–`AC-018.1`)
   - **Verificación:** `uv run mypy src/camera_studio/api/routers/gear.py tests/api/test_gear_api.py && uv run pytest tests/api/test_gear_api.py`
 
-- [ ] **TASK-32 — Router REST de Rollos y Placas (`/api/v1/rolls`)**
+- [x] **TASK-32 — Router REST de Rollos y Placas (`/api/v1/rolls`)**
   - **Archivos (`2`):** `src/camera_studio/api/routers/rolls.py`, `tests/api/test_rolls_api.py`
   - **Descripción:** Implementar listado/filtros (incluyendo `eligible_for_body_id`), alta con código determinista `{PREFIJO}-{AÑO}-{NNN}` y archivo irreversible (`POST /api/v1/rolls/{id}/archive`), verificando `INV-01`–`INV-03` con `TestClient`.
   - **Depende de:** `[TASK-22, TASK-25, TASK-28, TASK-29]`
@@ -310,7 +310,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-024` (`AC-019.1`–`AC-024.1`)
   - **Verificación:** `uv run mypy src/camera_studio/api/routers/rolls.py tests/api/test_rolls_api.py && uv run pytest tests/api/test_rolls_api.py`
 
-- [ ] **TASK-33 — Router REST de Sesiones Fotográficas y Exposiciones (`/api/v1/sessions`)**
+- [x] **TASK-33 — Router REST de Sesiones Fotográficas y Exposiciones (`/api/v1/sessions`)**
   - **Archivos (`2`):** `src/camera_studio/api/routers/sessions.py`, `tests/api/test_sessions_api.py`
   - **Descripción:** Implementar listado prioritario, inicio analógico/digital, detalle, finalización, archivo/restauración y ciclo completo de exposiciones (alta con advertencia suave, bloqueo de 2ª foto en Gran Formato, edición y anulación sin renumerar), probados con `TestClient`.
   - **Depende de:** `[TASK-22, TASK-25, TASK-28, TASK-29]`
@@ -318,7 +318,7 @@
   - **Requisitos / Criterios:** `REQ-025`–`REQ-033` (`AC-025.1`–`AC-033.1`)
   - **Verificación:** `uv run mypy src/camera_studio/api/routers/sessions.py tests/api/test_sessions_api.py && uv run pytest tests/api/test_sessions_api.py`
 
-- [ ] **TASK-34 — Router REST de Revelado Casero y Temporizador (`/api/v1/developing`)**
+- [x] **TASK-34 — Router REST de Revelado Casero y Temporizador (`/api/v1/developing`)**
   - **Archivos (`2`):** `src/camera_studio/api/routers/developing.py`, `tests/api/test_developing_api.py`
   - **Descripción:** Implementar cola de pendientes, creación de tanda (`Temporizador`/`Manual`), manejo de confirmación de proceso cruzado (`409`), controles del temporizador (`/timer/{start,pause,resume,advance,skip}`), consulta de sesión activa con `TimerSnapshot` y cierre atómico (`/complete`), probados con `TestClient`.
   - **Depende de:** `[TASK-22, TASK-26, TASK-28, TASK-29]`
@@ -326,7 +326,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-041` (`AC-034.1`–`AC-041.1`)
   - **Verificación:** `uv run mypy src/camera_studio/api/routers/developing.py tests/api/test_developing_api.py && uv run pytest tests/api/test_developing_api.py`
 
-- [ ] **TASK-35 — Router REST de Respaldo y Restauración JSON (`/api/v1/backup`)**
+- [x] **TASK-35 — Router REST de Respaldo y Restauración JSON (`/api/v1/backup`)**
   - **Archivos (`2`):** `src/camera_studio/api/routers/backup.py`, `tests/api/test_backup_api.py`
   - **Descripción:** Implementar descarga `.json` (`GET /api/v1/backup/export`), pre-validación sin efectos secundarios (`POST /api/v1/backup/validate`) y restauración atómica con `confirm=true` obligatorio (`POST /api/v1/backup/restore`), verificando rechazo seguro de respaldos corruptos con `TestClient`.
   - **Depende de:** `[TASK-27, TASK-28, TASK-29]`
@@ -354,7 +354,7 @@
   - **Requisitos / Criterios:** `REQ-037`–`REQ-039` (`AC-037.2`, `AC-038.1`, `AC-039.1`), `NFR-001`, `NFR-003`, `NFR-008`
   - **Verificación:** `uv run mypy src/camera_studio/ui/template_engine.py && uv run ruff check src/camera_studio/ui/template_engine.py`
 
-- [ ] **TASK-38 — `AppShell` responsive (`base.html`) y macros UI accesibles (`macros.html`)**
+- [x] **TASK-38 — `AppShell` responsive (`base.html`) y macros UI accesibles (`macros.html`)**
   - **Archivos (`2`):** `src/camera_studio/ui/templates/base.html`, `src/camera_studio/ui/templates/macros.html`
   - **Descripción:** Crear layout base `lang="es"` con sidebar de escritorio (`>= 1024 px`), barra de navegación inferior táctil para móvil (`360 px–1023 px`, `0 px` desbordamiento horizontal), carga exclusivamente local de `/static/css/app.css` y `/static/js/htmx.min.js`, badge de rollos pendientes y banner persistente de temporizador activo; definir macros reutilizables (`status_badge`, `error_banner`, `success_banner`, `empty_state`, `touch_button`).
   - **Depende de:** `[TASK-03, TASK-36, TASK-37]`
