@@ -193,7 +193,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-020`, `REQ-045`, `NFR-002`, `NFR-005`
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/infrastructure/db/schema.test.ts`
 
-- [~] **TASK-18 — Implementación atómica de `IndexedDbRepository`**
+- [x] **TASK-18 — Implementación atómica de `IndexedDbRepository`**
   - **Archivos (`2`):** `src/infrastructure/db/indexedDbRepository.ts`, `src/infrastructure/db/indexedDbRepository.test.ts`
   - **Descripción:** Implementar `IndexedDbRepository implements StorageRepositoryPort` con `ensureSeeded` idempotente, `loadDataset`, `commitBatch` (transacción `readwrite` multi-store atómica) y `replaceAllData` (reemplazo atómico de restauración JSON), validando atomicidad y no duplicación de semillas con `fake-indexeddb`. **Delta `REQ-045`:** incluir `suppliers` en `createMutableEmptyDataset` y pruebas de persistencia/upgrade.
   - **Depende de:** `[TASK-05, TASK-06, TASK-16, TASK-17]`
