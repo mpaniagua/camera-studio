@@ -359,7 +359,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `REQ-025`, `REQ-039`, `NFR-001`, `NFR-008`
   - **Verificación:** `npx tsc --noEmit && npm run build`
 
-- [ ] **TASK-39 — Prueba de integración end-to-end del flujo principal offline**
+- [x] **TASK-39 — Prueba de integración end-to-end del flujo principal offline**
   - **Archivos (`1`):** `src/App.test.tsx`
   - **Descripción:** Verificar flujo completo sobre `fake-indexeddb`: arranque con precarga semilla idempotente, aterrizaje en `Sesiones`, creación de equipo/kit/rollo (`35-2026-001`), inicio de sesión analógica, registro de exposición, cierre de sesión, revelado y exportación/restauración JSON.
   - **Depende de:** `[TASK-38]`
