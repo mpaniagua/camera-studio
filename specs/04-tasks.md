@@ -135,7 +135,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-024` (`AC-019.1`, `AC-019.2`, `AC-021.1`, `AC-022.1`, `AC-023.1`, `AC-023.2`, `AC-024.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/filmRollRules.test.ts`
 
-- [ ] **TASK-13 — Reglas puras de Sesiones Fotográficas y Exposiciones (`INV-03`, `INV-05`, `INV-06`)**
+- [x] **TASK-13 — Reglas puras de Sesiones Fotográficas y Exposiciones (`INV-03`, `INV-05`, `INV-06`)**
   - **Archivos (`2`):** `src/domain/sessionRules.ts`, `src/domain/sessionRules.test.ts`
   - **Descripción:** Implementar `startPhotoSession` (analógica 1:1 con transición a `Cargado` y digital sin película), `finishPhotoSession` (transición a `Expuesto (Por revelar)` incluso con 0 fotos), `setPhotoSessionArchiveState`, `createExposure` (lente del Kit, bloqueo de 2ª exposición activa en Gran Formato, advertencia suave en rollo), `updateExposure` y `annulExposure` sin renumeración.
   - **Depende de:** `[TASK-04, TASK-05, TASK-11, TASK-12]`
@@ -143,7 +143,7 @@
   - **Requisitos / Criterios:** `REQ-025`–`REQ-033` (`AC-026.1`, `AC-026.2`, `AC-027.1`, `AC-027.2`, `AC-028.1`, `AC-029.1`, `AC-029.2`, `AC-030.1`, `AC-030.2`, `AC-030.3`, `AC-031.1`, `AC-031.2`, `AC-032.1`, `AC-032.2`, `AC-033.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/sessionRules.test.ts`
 
-- [ ] **TASK-14 — Reglas puras de Sesiones de Revelado Casero**
+- [x] **TASK-14 — Reglas puras de Sesiones de Revelado Casero**
   - **Archivos (`2`):** `src/domain/devSessionRules.ts`, `src/domain/devSessionRules.test.ts`
   - **Descripción:** Implementar `detectCrossProcessRolls`, `createDevSession` (modos `Temporizador` y `Manual`, mezcla de formatos, bloqueo de rollos ya en revelado activo y exigencia de confirmación en proceso cruzado) y `completeDevSession` (transición atómica de todos los rollos a `Revelado`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-08, TASK-12]`
@@ -151,7 +151,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-036`, `REQ-040`, `REQ-041` (`AC-035.1`, `AC-036.1`, `AC-036.2`, `AC-040.1`, `AC-041.1`)
   - **Verificación:** `npx tsc --noEmit && npx vitest run src/domain/devSessionRules.test.ts`
 
-- [ ] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
+- [x] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
   - **Archivos (`2`):** `src/domain/backupValidator.ts`, `src/domain/backupValidator.test.ts`
   - **Descripción:** Implementar `createBackupFile`, `serializeBackupFile` y `parseAndValidateBackupJson` verificando esquema v1, sintaxis, unicidad de IDs/códigos, integridad referencial total e invariantes (`INV-01`, `INV-03`, `INV-04`, `INV-05`, `INV-06`, `NFR-009`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-11, TASK-12]`
@@ -199,7 +199,7 @@
 
 ## Capa 5: Capa de Aplicación — Casos de Uso, Selectores y Store (`src/application/`)
 
-- [ ] **TASK-20 — Contenedor de dependencias de aplicación**
+- [x] **TASK-20 — Contenedor de dependencias de aplicación**
   - **Archivos (`1`):** `src/application/appServices.ts`
   - **Descripción:** Definir `AppDependencies` y `createBrowserDependencies()` ensamblando `IndexedDbRepository` y los adaptadores de navegador.
   - **Depende de:** `[TASK-16, TASK-18, TASK-19]`
