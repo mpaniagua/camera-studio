@@ -138,7 +138,7 @@
   - **Requisitos / Criterios:** `REQ-019`–`REQ-024` (`AC-019.1`–`AC-024.1`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/film_roll_rules.py tests/domain/test_film_roll_rules.py && uv run pytest tests/domain/test_film_roll_rules.py`
 
-- [ ] **TASK-13 — Reglas puras de Sesiones Fotográficas y Exposiciones (`INV-03`, `INV-05`, `INV-06`)**
+- [x] **TASK-13 — Reglas puras de Sesiones Fotográficas y Exposiciones (`INV-03`, `INV-05`, `INV-06`)**
   - **Archivos (`2`):** `src/camera_studio/domain/session_rules.py`, `tests/domain/test_session_rules.py`
   - **Descripción:** Implementar `start_photo_session` (analógica `1:1` a `Cargado` y digital sin película), `finish_photo_session` (`Expuesto (Por revelar)` incluso con `0` fotos), `set_photo_session_archive_state`, `create_exposure` (lente del Kit, tope duro `1` activa en Gran Formato, advertencia suave en rollo), `update_exposure` y `annul_exposure` sin renumerar.
   - **Depende de:** `[TASK-04, TASK-05, TASK-11, TASK-12]`
@@ -146,7 +146,7 @@
   - **Requisitos / Criterios:** `REQ-025`–`REQ-033` (`AC-026.1`–`AC-033.1`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/session_rules.py tests/domain/test_session_rules.py && uv run pytest tests/domain/test_session_rules.py`
 
-- [ ] **TASK-14 — Reglas puras de Sesiones de Revelado Casero**
+- [x] **TASK-14 — Reglas puras de Sesiones de Revelado Casero**
   - **Archivos (`2`):** `src/camera_studio/domain/dev_session_rules.py`, `tests/domain/test_dev_session_rules.py`
   - **Descripción:** Implementar `detect_cross_process_rolls`, `create_dev_session` (modos `Temporizador` y `Manual`, mezcla multi-formato, bloqueo de rollos en revelado activo, exigencia de confirmación en proceso cruzado) y `complete_dev_session` (transición atómica de todos los rollos a `Revelado`).
   - **Depende de:** `[TASK-04, TASK-05, TASK-08, TASK-12]`
@@ -154,7 +154,7 @@
   - **Requisitos / Criterios:** `REQ-034`–`REQ-036`, `REQ-040`, `REQ-041` (`AC-035.1`, `AC-036.1`, `AC-036.2`, `AC-040.1`, `AC-041.1`)
   - **Verificación:** `uv run mypy src/camera_studio/domain/dev_session_rules.py tests/domain/test_dev_session_rules.py && uv run pytest tests/domain/test_dev_session_rules.py`
 
-- [ ] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
+- [x] **TASK-15 — Serializador y Validador Integral de Respaldos JSON (`INV-09`)**
   - **Archivos (`2`):** `src/camera_studio/domain/backup_validator.py`, `tests/domain/test_backup_validator.py`
   - **Descripción:** Implementar `create_backup_file`, `serialize_backup_file` (formato JSON v1 `camelCase` portátil) y `parse_and_validate_backup_json` validando sintaxis, esquema v1, unicidad de IDs/códigos/claves, integridad referencial completa e invariantes `INV-01`..`INV-06` y `NFR-009`.
   - **Depende de:** `[TASK-04, TASK-05, TASK-11, TASK-12]`
@@ -210,7 +210,7 @@
 
 ## Capa 5: Capa de Aplicación — DI, Selectores y Casos de Uso (`src/camera_studio/application/`)
 
-- [ ] **TASK-21 — Contenedor de dependencias e inicialización de almacenamiento**
+- [x] **TASK-21 — Contenedor de dependencias e inicialización de almacenamiento**
   - **Archivos (`1`):** `src/camera_studio/application/services.py`
   - **Descripción:** Implementar `AppDependencies`, `create_runtime_dependencies(database_url, enable_cache=True)` e `initialize_application_storage(deps)` ensamblando `SqlAlchemyRepository`, `SystemClock` y `UuidGenerator`.
   - **Depende de:** `[TASK-02, TASK-16, TASK-17, TASK-18, TASK-20]`
@@ -218,7 +218,7 @@
   - **Requisitos / Criterios:** `REQ-001`, `NFR-001`, `NFR-006`
   - **Verificación:** `uv run mypy src/camera_studio/application/services.py && uv run ruff check src/camera_studio/application/services.py`
 
-- [ ] **TASK-22 — Selectores derivados, búsqueda, filtros y prueba de rendimiento (`NFR-002`)**
+- [x] **TASK-22 — Selectores derivados, búsqueda, filtros y prueba de rendimiento (`NFR-002`)**
   - **Archivos (`2`):** `src/camera_studio/application/selectors.py`, `tests/application/test_selectors.py`
   - **Descripción:** Implementar todos los selectores de `specs/03-design.md §7.3` (ordenamiento prioritario de sesiones, exposiciones por sesión, rollos elegibles por cuerpo, cola de revelado sin digitales, revelado activo, filtros de rollos/equipo y compatibilidad para Kits) e incluir prueba de rendimiento `p95 <= 150 ms` sobre `1,000` sesiones y `20,000` exposiciones.
   - **Depende de:** `[TASK-04, TASK-08, TASK-12]`
