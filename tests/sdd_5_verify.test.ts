@@ -3798,7 +3798,7 @@ describe('SDD Fase 5 — Verificación 1:1 de Criterios de Aceptación (AC-001.1
     const parsed = parseAndValidateBackupJson(json);
 
     expect(parsed.valid).toBe(true);
-    expect(backup.schemaVersion).toBe(1);
+    expect(backup.schemaVersion).toBe(2);
     expect(backup.exportedAt.endsWith('Z')).toBe(true);
     expect(parsed.backup?.data.codeSequences).toEqual([r.updatedSequence]);
     expect(

@@ -276,7 +276,7 @@ describe('backupUseCases', () => {
     const result = exportBackupUseCase(dataset, deps);
 
     expect(result.filename).toBe('camera-studio-backup-2026-12-29.json');
-    expect(result.backup.schemaVersion).toBe(1);
+    expect(result.backup.schemaVersion).toBe(2);
     expect(result.backup.appName).toBe('Camera Studio');
     expect(result.backup.exportedAt).toBe(FIXED_ISO);
     expect(deps.fileTransfer.downloadJson).toHaveBeenCalledTimes(1);
