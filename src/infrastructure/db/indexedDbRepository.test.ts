@@ -7,6 +7,7 @@ import type {
   CameraStudioDataset,
   FilmRoll,
   PhotoSession,
+  Supplier,
 } from '../../domain/types';
 import { IndexedDbRepository } from './indexedDbRepository';
 
@@ -53,6 +54,22 @@ function makePhotoSession(overrides: Partial<PhotoSession> = {}): PhotoSession {
     status: 'En curso',
     startedAt: NOW,
     finishedAt: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+function makeSupplier(overrides: Partial<Supplier> = {}): Supplier {
+  return {
+    id: 'supplier-1',
+    name: 'Foto Lab Central',
+    categories: ['Película', 'Laboratorio'],
+    contactInfo: 'contacto@fotolab.local',
+    address: 'Av. Principal 123',
+    website: 'https://fotolab.example',
+    notes: '',
+    status: 'Activo',
     createdAt: NOW,
     updatedAt: NOW,
     ...overrides,
@@ -249,5 +266,112 @@ describe('IndexedDbRepository', () => {
     repo = new IndexedDbRepository({ dbName: 'test-empty-batch', idbFactory: factory });
     await expect(repo.commitBatch({})).resolves.toBeUndefined();
     await expect(repo.commitBatch({ filmRolls: [], photoSessions: [] })).resolves.toBeUndefined();
+  });
+
+  it('REQ-045: persiste y lee proveedores activos y archivados mediante commitBatch, loadDataset y replaceAllData', async () => {
+    const factory = new IDBFactory();
+    repo = new IndexedDbRepository({ dbName: 'test-suppliers-crud', idbFactory: factory });
+    await repo.ensureSeeded(createSeedDataset(NOW), NOW);
+
+    const activeSupplier = makeSupplier({
+      id: 'sup-active',
+      name: 'Tienda Analógica',
+      categories: ['Equipo', 'Química'],
+      status: 'Activo',
+    });
+    const archivedSupplier = makeSupplier({
+      id: 'sup-archived',
+      name: 'Taller Clásico',
+      categories: ['Servicio / Reparación'],
+      status: 'Archivado',
+      updatedAt: LATER,
+    });
+
+    await repo.commitBatch({ suppliers: [activeSupplier, archivedSupplier] });
+    const loadedAfterBatch = await repo.loadDataset();
+    expect(sortById(loadedAfterBatch.suppliers)).toEqual(
+      sortById([activeSupplier, archivedSupplier]),
+    );
+
+    const replacementSupplier = makeSupplier({
+      id: 'sup-replaced',
+      name: 'Laboratorio Nuevo',
+      categories: ['Laboratorio'],
+      status: 'Activo',
+      updatedAt: LATER,
+    });
+    const replacement: CameraStudioDataset = {
+      ...createEmptyDataset(),
+      suppliers: [replacementSupplier],
+    };
+
+    await repo.replaceAllData(replacement, LATER);
+    const loadedAfterReplace = await repo.loadDataset();
+    expect(loadedAfterReplace.suppliers).toEqual([replacementSupplier]);
+  });
+
+  it('REQ-045 / NFR-005: actualiza de forma transparente una BD v1 (17 stores sin suppliers) a v2 preservando los datos previos', async () => {
+    const factory = new IDBFactory();
+    const dbName = 'test-upgrade-v1-to-v2';
+    const seed = createSeedDataset(NOW);
+    const existingRoll = makeFilmRoll({ id: 'v1-roll-1', code: '35-2026-001' });
+
+    const v1Stores: readonly { name: string; keyPath: string; indexes?: readonly { name: string; keyPath: string | string[]; options?: IDBIndexParameters }[] }[] = [
+      { name: 'appMeta', keyPath: 'key' },
+      { name: 'negativeFormats', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_category', keyPath: 'category' }] },
+      { name: 'lensMounts', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }] },
+      { name: 'accessoryTypes', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }] },
+      { name: 'filmManufacturers', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }] },
+      { name: 'filmStocks', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_manufacturer', keyPath: 'manufacturerId' }, { name: 'by_process', keyPath: 'recommendedProcessId' }] },
+      { name: 'devProcesses', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }] },
+      { name: 'devFormulas', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_process', keyPath: 'processId' }] },
+      { name: 'cameraBodies', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_technology', keyPath: 'technology' }, { name: 'by_mount', keyPath: 'mountId' }] },
+      { name: 'lenses', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_mount', keyPath: 'mountId' }] },
+      { name: 'accessories', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_type', keyPath: 'accessoryTypeId' }, { name: 'by_compatible_body', keyPath: 'compatibleBodyIds', options: { multiEntry: true } }] },
+      { name: 'kits', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_body', keyPath: 'bodyId' }] },
+      { name: 'codeSequences', keyPath: 'key' },
+      { name: 'filmRolls', keyPath: 'id', indexes: [{ name: 'by_code', keyPath: 'code', options: { unique: true } }, { name: 'by_status', keyPath: 'status' }, { name: 'by_stock', keyPath: 'filmStockId' }, { name: 'by_category', keyPath: 'formatCategory' }, { name: 'by_session', keyPath: 'sessionId' }] },
+      { name: 'photoSessions', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_type', keyPath: 'type' }, { name: 'by_kit', keyPath: 'kitId' }, { name: 'by_started_at', keyPath: 'startedAt' }] },
+      { name: 'exposures', keyPath: 'id', indexes: [{ name: 'by_session', keyPath: 'sessionId' }, { name: 'by_session_frame', keyPath: ['sessionId', 'frameNumber'], options: { unique: true } }, { name: 'by_lens', keyPath: 'lensId' }] },
+      { name: 'devSessions', keyPath: 'id', indexes: [{ name: 'by_status', keyPath: 'status' }, { name: 'by_process', keyPath: 'processId' }, { name: 'by_started_at', keyPath: 'startedAt' }] },
+    ];
+
+    await new Promise<void>((resolve, reject) => {
+      const openReq = factory.open(dbName, 1);
+      openReq.onupgradeneeded = () => {
+        const db = openReq.result;
+        for (const def of v1Stores) {
+          const store = db.createObjectStore(def.name, { keyPath: def.keyPath });
+          for (const idx of def.indexes ?? []) {
+            store.createIndex(idx.name, idx.keyPath, idx.options);
+          }
+        }
+      };
+      openReq.onerror = () => reject(openReq.error ?? new Error('No se pudo crear BD v1.'));
+      openReq.onsuccess = () => {
+        const db = openReq.result;
+        const tx = db.transaction(['appMeta', 'lensMounts', 'filmRolls'], 'readwrite');
+        tx.objectStore('appMeta').put({ key: 'seedInitialized', value: true, initializedAt: NOW });
+        for (const mount of seed.lensMounts.slice(0, 2)) {
+          tx.objectStore('lensMounts').put(mount);
+        }
+        tx.objectStore('filmRolls').put(existingRoll);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error ?? new Error('No se pudieron precargar datos v1.'));
+        };
+      };
+    });
+
+    repo = new IndexedDbRepository({ dbName, idbFactory: factory });
+    const loaded = await repo.loadDataset();
+
+    expect(loaded.suppliers).toEqual([]);
+    expect(loaded.filmRolls).toEqual([existingRoll]);
+    expect(sortById(loaded.lensMounts)).toEqual(sortById(seed.lensMounts.slice(0, 2)));
   });
 });
