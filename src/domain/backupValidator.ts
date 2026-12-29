@@ -13,6 +13,8 @@ import type {
   IsoTimestamp,
   Kit,
   PhotoSession,
+  RecordStatus,
+  SupplierCategory,
 } from './types';
 
 const ISO_8601_PATTERN =
@@ -28,6 +30,7 @@ const DATASET_ENTITY_KEYS: readonly DatasetEntityKey[] = [
   'filmStocks',
   'devProcesses',
   'devFormulas',
+  'suppliers',
   'cameraBodies',
   'lenses',
   'accessories',
@@ -47,6 +50,7 @@ const ID_ENTITY_KEYS: readonly Exclude<DatasetEntityKey, 'codeSequences'>[] = [
   'filmStocks',
   'devProcesses',
   'devFormulas',
+  'suppliers',
   'cameraBodies',
   'lenses',
   'accessories',
@@ -64,6 +68,21 @@ const VALID_FILM_ROLL_STATUSES: ReadonlySet<string> = new Set<FilmRollStatus>([
   'Revelado',
   'Archivado',
 ]);
+
+const VALID_RECORD_STATUSES: ReadonlySet<string> = new Set<RecordStatus>([
+  'Activo',
+  'Archivado',
+]);
+
+const VALID_SUPPLIER_CATEGORIES: ReadonlySet<string> =
+  new Set<SupplierCategory>([
+    'Equipo',
+    'Película',
+    'Química',
+    'Laboratorio',
+    'Servicio / Reparación',
+    'Otro',
+  ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -116,8 +135,9 @@ export function serializeBackupFile(backup: BackupFile): string {
 
 /**
  * Analiza y valida exhaustivamente una cadena JSON de respaldo antes de restaurar datos locales (INV-09).
+ * Acepta `schemaVersion` 1 (retrocompatible: normaliza `suppliers: []` si falta) y 2 (`BACKUP_SCHEMA_VERSION`).
  * Nunca lanza excepciones; devuelve siempre un `BackupValidationResult` con errores descriptivos en español.
- * @see REQ-042 (AC-042.1), REQ-043 (AC-043.1), REQ-044 (AC-044.1), NFR-007, NFR-009
+ * @see REQ-042 (AC-042.1), REQ-043 (AC-043.1), REQ-044 (AC-044.1), REQ-045 (AC-045.4), NFR-007, NFR-009
  */
 export function parseAndValidateBackupJson(rawJson: string): BackupValidationResult {
   const errors: string[] = [];
@@ -143,9 +163,12 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     );
   }
 
-  if (parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+  const rawSchemaVersion = parsed.schemaVersion;
+  const isV1 = rawSchemaVersion === 1;
+  const isV2 = rawSchemaVersion === BACKUP_SCHEMA_VERSION;
+  if (!isV1 && !isV2) {
     errors.push(
-      `Versión de esquema no compatible: se esperaba ${BACKUP_SCHEMA_VERSION} y se recibió ${JSON.stringify(parsed.schemaVersion)}.`,
+      `Versión de esquema no compatible: se esperaba 1 o ${BACKUP_SCHEMA_VERSION} y se recibió ${JSON.stringify(rawSchemaVersion)}.`,
     );
   }
 
@@ -163,9 +186,14 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     return invalidResult(errors);
   }
 
+  const normalizedData: Record<string, unknown> =
+    isV1 && rawData.suppliers === undefined
+      ? { ...rawData, suppliers: [] }
+      : rawData;
+
   let hasMissingCollection = false;
   for (const key of DATASET_ENTITY_KEYS) {
-    const value = rawData[key];
+    const value = normalizedData[key];
     if (!Array.isArray(value)) {
       errors.push(`La colección "${key}" falta o no es un arreglo válido.`);
       hasMissingCollection = true;
@@ -185,7 +213,7 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     return invalidResult(errors);
   }
 
-  const dataset = rawData as unknown as CameraStudioDataset;
+  const dataset = normalizedData as unknown as CameraStudioDataset;
 
   // 4. Unicidad de IDs en las 15 colecciones de entidades
   for (const key of ID_ENTITY_KEYS) {
@@ -325,6 +353,77 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     if (!devProcessIds.has(formula.processId)) {
       errors.push(
         `La fórmula "${formula.id}" referencia un proceso inexistente ("${formula.processId}").`,
+      );
+    }
+  }
+
+  // Validación estructural de proveedores (@see REQ-045, AC-045.4)
+  for (let i = 0; i < dataset.suppliers.length; i++) {
+    const supplier = dataset.suppliers[i];
+    if (!supplier) {
+      continue;
+    }
+    const label = isNonEmptyString(supplier.id) ? `"${supplier.id}"` : `en posición ${i}`;
+    if (!isNonEmptyString(supplier.name)) {
+      errors.push(
+        `El proveedor ${label} no tiene un nombre "name" válido.`,
+      );
+    }
+    if (!Array.isArray(supplier.categories)) {
+      errors.push(
+        `El proveedor ${label} tiene un campo "categories" inválido (se esperaba un arreglo).`,
+      );
+    } else {
+      const seenCategories = new Set<string>();
+      for (const category of supplier.categories) {
+        if (typeof category !== 'string' || !VALID_SUPPLIER_CATEGORIES.has(category)) {
+          errors.push(
+            `El proveedor ${label} tiene una categoría no válida: ${JSON.stringify(category)}.`,
+          );
+          continue;
+        }
+        if (seenCategories.has(category)) {
+          errors.push(
+            `El proveedor ${label} tiene la categoría duplicada "${category}".`,
+          );
+        } else {
+          seenCategories.add(category);
+        }
+      }
+    }
+    if (typeof supplier.contactInfo !== 'string') {
+      errors.push(
+        `El proveedor ${label} tiene un campo "contactInfo" inválido (se esperaba texto).`,
+      );
+    }
+    if (typeof supplier.address !== 'string') {
+      errors.push(
+        `El proveedor ${label} tiene un campo "address" inválido (se esperaba texto).`,
+      );
+    }
+    if (typeof supplier.website !== 'string') {
+      errors.push(
+        `El proveedor ${label} tiene un campo "website" inválido (se esperaba texto).`,
+      );
+    }
+    if (typeof supplier.notes !== 'string') {
+      errors.push(
+        `El proveedor ${label} tiene un campo "notes" inválido (se esperaba texto).`,
+      );
+    }
+    if (typeof supplier.status !== 'string' || !VALID_RECORD_STATUSES.has(supplier.status)) {
+      errors.push(
+        `El proveedor ${label} tiene un estado no válido: ${JSON.stringify(supplier.status)}.`,
+      );
+    }
+    if (!isValidIsoTimestamp(supplier.createdAt)) {
+      errors.push(
+        `El proveedor ${label} tiene una marca temporal "createdAt" inválida (${JSON.stringify(supplier.createdAt)}).`,
+      );
+    }
+    if (!isValidIsoTimestamp(supplier.updatedAt)) {
+      errors.push(
+        `El proveedor ${label} tiene una marca temporal "updatedAt" inválida (${JSON.stringify(supplier.updatedAt)}).`,
       );
     }
   }
@@ -696,6 +795,7 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     filmStocks: dataset.filmStocks.length,
     devProcesses: dataset.devProcesses.length,
     devFormulas: dataset.devFormulas.length,
+    suppliers: dataset.suppliers.length,
     cameraBodies: dataset.cameraBodies.length,
     lenses: dataset.lenses.length,
     accessories: dataset.accessories.length,
@@ -712,8 +812,9 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     totalRecords += counts[key];
   }
 
+  const resolvedSchemaVersion = isV1 ? 1 : BACKUP_SCHEMA_VERSION;
   const backup: BackupFile = {
-    schemaVersion: BACKUP_SCHEMA_VERSION,
+    schemaVersion: resolvedSchemaVersion,
     appName: 'Camera Studio',
     exportedAt: parsed.exportedAt as IsoTimestamp,
     data: dataset,
@@ -723,7 +824,7 @@ export function parseAndValidateBackupJson(rawJson: string): BackupValidationRes
     valid: true,
     errors: [],
     summary: {
-      schemaVersion: BACKUP_SCHEMA_VERSION,
+      schemaVersion: resolvedSchemaVersion,
       exportedAt: backup.exportedAt,
       counts,
       totalRecords,
