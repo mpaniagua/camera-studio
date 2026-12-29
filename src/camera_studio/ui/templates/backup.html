@@ -1,0 +1,200 @@
+{# See: REQ-042..REQ-044 (AC-042.1, AC-043.1, AC-043.2, AC-044.1), INV-09, NFR-001, NFR-004, NFR-008 #}
+{% extends "base.html" %}
+{% from "macros.html" import error_banner, success_banner, warning_banner %}
+
+{% block title %}Respaldo JSON — Camera Studio{% endblock %}
+
+{% block page_header %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Respaldo y restauración</h1>
+      <p class="page-subtitle">
+        Exportación e importación local completa en formato JSON con validación previa y reemplazo atómico.
+      </p>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  {% if msg %}
+    {{ success_banner(msg) }}
+  {% endif %}
+
+  {% if error_message %}
+    {{ error_banner(error_message, validation_errors) }}
+  {% endif %}
+
+  {% if pending_summary is not none and restore_token %}
+    <section class="card card-elevated mb-4" aria-labelledby="pending-restore-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="pending-restore-heading" class="card-title">Confirmar restauración de respaldo</h2>
+          <p class="card-subtitle">
+            Archivo validado correctamente. Revise el resumen cuantitativo antes de continuar.
+          </p>
+        </div>
+        <span class="badge badge-warning">Pendiente de confirmación</span>
+      </div>
+
+      {{ warning_banner(
+        "Esta acción reemplazará por completo todos los datos locales actuales (incluyendo registros archivados, exposiciones anuladas y secuencias de código). No se puede deshacer."
+      ) }}
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Versión de esquema</div>
+          <div class="stat-value font-mono">v{{ pending_summary.schema_version }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Registros en respaldo</div>
+          <div class="stat-value">{{ pending_summary.total_records }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Fecha de exportación</div>
+          <div class="stat-value text-sm font-mono">{{ pending_summary.exported_at | format_iso_date }}</div>
+        </div>
+      </div>
+
+      <div class="table-wrapper mb-4">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Colección</th>
+              <th scope="col">Registros a restaurar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in pending_summary_rows %}
+              <tr>
+                <td>{{ row.label }}</td>
+                <td class="font-mono font-bold">{{ row.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <form method="post" action="/respaldo/restaurar" class="form">
+          <input type="hidden" name="restore_token" value="{{ restore_token }}">
+          <label class="form-check" for="confirm-restore">
+            <input
+              id="confirm-restore"
+              class="form-check-input"
+              type="checkbox"
+              name="confirm"
+              value="true"
+              required
+            >
+            <span class="form-check-label font-bold">
+              Confirmo reemplazar todos los datos locales
+            </span>
+          </label>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-danger">Confirmar restauración</button>
+          </div>
+        </form>
+
+        <form method="post" action="/respaldo/cancelar">
+          <input type="hidden" name="restore_token" value="{{ restore_token }}">
+          <button type="submit" class="btn btn-secondary">Cancelar</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="grid grid-2">
+    <section class="card" aria-labelledby="export-backup-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="export-backup-heading" class="card-title">Exportar respaldo JSON</h2>
+          <p class="card-subtitle">
+            Descarga el 100 % de la base de datos local, incluyendo registros archivados, anulados y secuencias de código.
+          </p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="stat-card">
+          <div class="stat-label">Total de registros locales actuales</div>
+          <div class="stat-value">{{ current_total }}</div>
+        </div>
+
+        <div>
+          <a
+            class="btn btn-primary"
+            href="/respaldo/exportar"
+            download="camera-studio-backup.json"
+          >
+            Descargar respaldo JSON
+          </a>
+        </div>
+
+        <details class="disclosure mt-2">
+          <summary>Ver desglose por colección</summary>
+          <div class="disclosure-body">
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Colección</th>
+                    <th scope="col">Registros</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in current_stats %}
+                    <tr>
+                      <td>{{ row.label }}</td>
+                      <td class="font-mono font-bold">{{ row.count }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="import-backup-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="import-backup-heading" class="card-title">Importar y restaurar respaldo JSON</h2>
+          <p class="card-subtitle">
+            Primero validamos el archivo sin modificar sus datos locales. Solo se reemplazará SQLite tras su confirmación explícita.
+          </p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <form
+          method="post"
+          action="/respaldo/validar"
+          enctype="multipart/form-data"
+          class="form"
+        >
+          <div class="form-group">
+            <label class="form-label form-label-required" for="backup-file">
+              Archivo de respaldo (.json)
+            </label>
+            <input
+              id="backup-file"
+              class="form-control"
+              type="file"
+              name="backup_file"
+              accept=".json,application/json"
+              required
+            >
+            <p class="form-hint">
+              Codificación UTF-8 con estructura de exportación v1 de Camera Studio.
+            </p>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-secondary">Validar archivo JSON</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+{% endblock %}
